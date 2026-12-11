@@ -39,6 +39,10 @@ app.get(["/english", "/english/"], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, "english.html"));
 });
 
+app.get(["/formyhusband", "/formyhusband/"], (req, res) => {
+  res.sendFile(path.join(PAGES_DIR, "formyhusband.html"));
+});
+
 // ---------- Statik dosyalar ( / => public/index.html ) ----------
 app.use(
   express.static(PUBLIC_DIR, {
