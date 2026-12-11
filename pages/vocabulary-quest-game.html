@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary Quest</title>
+<script src="https://cdn.tailwindcss.com/3.4.5"></script>
+<style>
+  @keyframes pop{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  @keyframes floatUp{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-70px);opacity:0}}
+  @keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(99,102,241,.5)}50%{box-shadow:0 0 0 14px rgba(99,102,241,0)}}
+  @keyframes cardIn{0%{transform:translateY(24px) scale(.95);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+  @keyframes bounceIn{0%{transform:scale(0)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+  .pop{animation:pop .35s ease-out}
+  .shake{animation:shake .45s ease}
+  .floatUp{animation:floatUp .9s ease-out forwards}
+  .glow{animation:pulseGlow 1.8s infinite}
+  .cardIn{animation:cardIn .4s ease-out}
+  .bounceIn{animation:bounceIn .4s ease-out}
+  .btn{transition:transform .12s ease, box-shadow .2s ease, background-color .2s ease}
+  .btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 20px -6px rgba(79,70,229,.5)}
+  .btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+  .btn:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+  .opt{transition:transform .12s ease, border-color .2s, background-color .2s}
+  .opt:hover:not(.done){transform:translateY(-2px);border-color:#818cf8;background:#eef2ff}
+  .opt:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+  .opt.correct{border-color:#22c55e!important;background:#dcfce7!important}
+  .opt.wrong{border-color:#ef4444!important;background:#fee2e2!important}
+  .flip{perspective:800px}
+  .flip-inner{transition:transform .5s;transform-style:preserve-3d;position:relative}
+  .flip.on .flip-inner{transform:rotateY(180deg)}
+  .flip-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .flip-back{transform:rotateY(180deg);position:absolute;inset:0}
+  .prog{transition:width .4s ease}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#c7d2fe;border-radius:8px}
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-100 via-sky-100 to-emerald-100 flex items-center justify-center p-2 sm:p-6 font-sans">
+<div class="w-full max-w-3xl">
+  <div class="bg-white/80 backdrop-blur rounded-3xl shadow-2xl ring-1 ring-indigo-200 overflow-hidden">
+    <header class="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white px-4 sm:px-6 py-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl sm:text-3xl">🎯</span>
+        <div>
+          <h1 class="font-extrabold text-lg sm:text-2xl leading-tight">Vocabulary Quest</h1>
+          <p class="text-[11px] sm:text-xs text-indigo-200">Kelime öğren, oyna, kazan!</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-sm font-bold">
+        <span id="scoreBadge" class="bg-white/20 rounded-full px-3 py-1">⭐ <span id="score">0</span></span>
+        <span id="streakBadge" class="bg-amber-400/90 text-amber-950 rounded-full px-3 py-1 hidden">🔥 <span id="streak">0</span></span>
+      </div>
+    </header>
+
+    <div class="h-1.5 bg-indigo-100">
+      <div id="progress" class="prog h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:0%"></div>
+    </div>
+
+    <main id="app" class="p-4 sm:p-6 min-h-[420px]"></main>
+  </div>
+  <p class="text-center text-xs text-indigo-400 mt-3">12. sınıf dil bölümü kelime sınavına hazırlık • dokunarak oyna</p>
+</div>
+
+<script>
+const WORDS = [
+  {en:"predate",tr:"önceki tarih"},
+  {en:"components",tr:"bileşenler"},
+  {en:"prohibited",tr:"yasaklanmış"},
+  {en:"signify",tr:"anlamına gelmek"},
+  {en:"produced",tr:"üretildi"},
+  {en:"remain",tr:"geriye kalmak"},
+  {en:"insecure",tr:"güvensiz"},
+  {en:"addicted",tr:"bağımlı"},
+  {en:"deprive",tr:"yoksun bırakmak"},
+  {en:"guaranteed",tr:"garantili"},
+  {en:"expertise",tr:"uzmanlık"},
+  {en:"integrate",tr:"entegre etmek"},
+  {en:"vanished",tr:"ortadan kayboldu"},
+  {en:"compromised",tr:"tehlikeye atılmış"},
+  {en:"tract",tr:"broşür"},
+  {en:"reputation",tr:"itibar"},
+  {en:"inspiration",tr:"ilham"},
+  {en:"admiration",tr:"hayranlık"},
+  {en:"applause",tr:"alkış"},
+  {en:"valid",tr:"geçerli"},
+  {en:"plain",tr:"ova"},
+  {en:"obscure",tr:"belirsiz"},
+  {en:"edible",tr:"yenilebilir"},
+  {en:"frankly",tr:"açıkçası"},
+  {en:"inserts",tr:"ekler"},
+  {en:"poses",tr:"pozlar"},
+  {en:"put off",tr:"ertelemek"},
+  {en:"take over",tr:"devralmak"},
+  {en:"capture",tr:"esir almak"},
+  {en:"evidence",tr:"kanıt"},
+  {en:"productive",tr:"üretken"},
+  {en:"hampered",tr:"engellenmiş"},
+  {en:"preserved",tr:"korunmuş"},
+  {en:"devastated",tr:"kahrolmuş"},
+  {en:"perception",tr:"algı"},
+  {en:"discourages",tr:"caydırıcı"},
+  {en:"widespread",tr:"yaygın"},
+  {en:"vulnerable",tr:"hassas"},
+  {en:"exploits",tr:"istismar"},
+  {en:"drift away",tr:"uzaklaşıp gitmek"},
+  {en:"expedition",tr:"sefer"},
+  {en:"establish",tr:"kurmak"}
+];
+
+const GROUPS = [
+  {name:"Zaman & Durum", icon:"⏳", color:"from-sky-500 to-indigo-500"},
+  {name:"Yasak & Güvenlik", icon:"🛡️", color:"from-rose-500 to-pink-600"},
+  {name:"Bağımlılık & Etki", icon:"⚡", color:"from-amber-500 to-orange-600"},
+  {name:"Uzmanlık & İtibar", icon:"🏆", color:"from-emerald-500 to-teal-600"},
+  {name:"Sıfatlar", icon:"🎨", color:"from-violet-500 to-purple-600"},
+  {name:"Eylemler", icon:"🏃", color:"from-cyan-500 to-blue-600"},
+  {name:"Deyimsel Fiiller", icon:"🔗", color:"from-fuchsia-500 to-rose-600"}
+];
+
+const IDX = {
+  "Zaman & Durum":["predate","produced","remain","vanished","preserved"],
+  "Yasak & Güvenlik":["prohibited","insecure","guaranteed","compromised","tract"],
+  "Bağımlılık & Etki":["addicted","deprive","exploits","discourages","compromised"],
+  "Uzmanlık & İtibar":["expertise","reputation","inspiration","admiration","applause"],
+  "Sıfatlar":["valid","plain","obscure","edible","frankly","productive","widespread","vulnerable"],
+  "Eylemler":["signify","integrate","capture","establish","hampered","devastated","perception","inserts","poses"],
+  "Deyimsel Fiiller":["put off","take over","drift away","expedition","components","evidence"]
+};
+
+// dedupe group words to max 8, fill from full list if fewer than 4
+function buildGroups(){
+  const byEn = Object.fromEntries(WORDS.map(w=>[w.en,w]));
+  return GROUPS.map(g=>{
+    let ws = (IDX[g.name]||[]).map(e=>byEn[e]).filter(Boolean);
+    const seen=new Set(); ws=ws.filter(w=>!seen.has(w.en)&&seen.add(w.en));
+    ws=ws.slice(0,8);
+    if(ws.length<4){
+      const extra=WORDS.filter(w=>!seen.has(w.en));
+      while(ws.length<4&&extra.length){const w=extra.splice(Math.floor(Math.random()*extra.length),1)[0];ws.push(w);seen.add(w.en);}
+    }
+    return {...g, words:ws};
+  });
+}
+const GROUPS_FULL = buildGroups();
+
+const state = {group:null, queue:[], idx:0, score:0, streak:0, round:0, totalRounds:0, learnIdx:0, flipped:new Set()};
+
+const app = document.getElementById('app');
+const scoreEl = document.getElementById('score');
+const streakEl = document.getElementById('streak');
+const streakBadge = document.getElementById('streakBadge');
+const progressEl = document.getElementById('progress');
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function setScore(n){state.score=n;scoreEl.textContent=n;}
+function setStreak(n){state.streak=n;streakEl.textContent=n;streakBadge.classList.toggle('hidden',n<2);}
+function setProgress(p){progressEl.style.width=Math.max(0,Math.min(100,p*100))+'%';}
+
+// Web Audio beeps (no external requests)
+let actx=null;
+function tone(freq,dur,type="sine",vol=.08,delay=0){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.type=type;o.frequency.value=freq;
+    const t=actx.currentTime+delay;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
+}
+function sfxGood(){tone(660,.12,"sine",.09);tone(880,.16,"sine",.09,.1);}
+function sfxBad(){tone(200,.18,"sawtooth",.07);tone(150,.22,"sawtooth",.07,.14);}
+function sfxClick(){tone(480,.06,"triangle",.05);}
+
+// Speech (built-in browser voice, no network)
+function speak(text,lang){
+  if(!("speechSynthesis" in window))return;
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang=lang||'en-US';u.rate=.85;u.pitch=1;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function sfxToast(msg,color){
+  const t=document.createElement('div');
+  t.className="floatUp fixed left-1/2 top-24 -translate-x-1/2 z-50 text-white font-extrabold px-4 py-2 rounded-2xl shadow-lg pointer-events-none "+color;
+  t.textContent=msg;document.body.appendChild(t);
+  setTimeout(()=>t.remove(),950);
+}
+
+/* ============ HOME ============ */
+function renderHome(){
+  const states=state.completed||{};
+  app.innerHTML=`
+    <div class="text-center mb-5 cardIn">
+      <h2 class="text-xl sm:text-2xl font-extrabold text-indigo-700">Bir kelime grubu seç 📚</h2>
+      <p class="text-sm text-slate-500 mt-1">Önce öğren, sonra oyna. Her grup ${4}-8 kelime içerir.</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      ${GROUPS_FULL.map((g,i)=>{
+        const done=states[g.name];
+        return `<button data-g="${i}" class="group text-left rounded-2xl p-4 bg-gradient-to-br ${g.color} text-white shadow-lg btn focus:outline-none relative overflow-hidden">
+          <div class="flex items-center gap-3">
+            <span class="text-3xl">${g.icon}</span>
+            <div class="flex-1">
+              <div class="font-extrabold text-base leading-tight">${esc(g.name)}</div>
+              <div class="text-xs text-white/80">${g.words.length} kelime</div>
+            </div>
+            ${done?'<span class="text-2xl bounceIn">✅</span>':`<span class="opacity-70 group-hover:opacity-100 group-hover:translate-x-1 transition text-xl">➜</span>`}
+          </div>
+        </button>`;
+      }).join('')}
+    </div>`;
+  app.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{
+    sfxClick();startGroup(GROUPS_FULL[+b.dataset.g]);
+  }));
+}
+
+/* ============ LEARN ============ */
+function startGroup(g){
+  state.group=g;state.learnIdx=0;state.flipped=new Set();
+  setProgress(0);renderLearn();
+}
+function renderLearn(){
+  const g=state.group,w=g.words[state.learnIdx],total=g.words.length;
+  setProgress(state.learnIdx/total*.5);
+  const isFlipped=state.flipped.has(w.en);
+  app.innerHTML=`
+    <div class="flex items-center justify-between mb-3">
+      <button id="back" class="text-sm font-bold text-indigo-500 hover:text-indigo-700 btn px-2 py-1 rounded-lg">← Gruplar</button>
+      <span class="text-xs font-bold bg-indigo-100 text-indigo-600 px-3 py-1 rounded-full">Öğrenme ${state.learnIdx+1}/${total}</span>
+    </div>
+    <div class="cardIn">
+      <div id="card" class="flip ${isFlipped?'on':''} mx-auto max-w-md h-52 cursor-pointer select-none">
+        <div class="flip-inner w-full h-full">
+          <div class="flip-face absolute inset-0 rounded-3xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex flex-col items-center justify-center shadow-xl p-4">
+            <span class="text-xs uppercase tracking-widest text-indigo-200 mb-2">İngilizce</span>
+            <span class="text-3xl sm:text-4xl font-extrabold text-center break-words">${esc(w.en)}</span>
+            <span class="text-xs mt-3 text-indigo-200">dokun → çeviriyi gör</span>
+          </div>
+          <div class="flip-face flip-back rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex flex-col items-center justify-center shadow-xl p-4">
+            <span class="text-xs uppercase tracking-widest text-emerald-100 mb-2">Türkçe</span>
+            <span class="text-2xl sm:text-3xl font-extrabold text-center break-words">${esc(w.tr)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-center gap-3 mt-4">
+        <button id="speakEn" class="btn bg-white ring-1 ring-indigo-200 text-indigo-600 font-bold px-4 py-2 rounded-xl">🔊 EN</button>
+        <button id="flipBtn" class="btn bg-white ring-1 ring-emerald-200 text-emerald-600 font-bold px-4 py-2 rounded-xl">🔄 Çevir</button>
+      </div>
+      <div class="flex gap-3 mt-5">
+        <button id="prev" class="btn flex-1 py-3 rounded-2xl font-extrabold bg-slate-100 text-slate-600 disabled:opacity-40" ${state.learnIdx===0?'disabled':''}>← Önceki</button>
+        <button id="next" class="btn flex-1 py-3 rounded-2xl font-extrabold bg-indigo-600 text-white">${state.learnIdx===total-1?'Oyuna başla 🚀':'Sonraki →'}</button>
+      </div>
+      <div class="flex justify-center gap-1.5 mt-4">
+        ${g.words.map((_,i)=>`<span class="h-1.5 rounded-full ${i<=state.learnIdx?'bg-indigo-500':'bg-indigo-100'}" style="width:${i===state.learnIdx?18:8}px;transition:all .3s"></span>`).join('')}
+      </div>
+    </div>`;
+  document.getElementById('back').onclick=()=>{sfxClick();renderHome();};
+  const card=document.getElementById('card');
+  card.onclick=()=>{sfxClick();flipWord();};
+  document.getElementById('flipBtn').onclick=(e)=>{e.stopPropagation();sfxClick();flipWord();};
+  document.getElementById('speakEn').onclick=(e)=>{e.stopPropagation();speak(w.en,'en-US');};
+  document.getElementById('prev').onclick=()=>{if(state.learnIdx>0){sfxClick();state.learnIdx--;renderLearn();}};
+  document.getElementById('next').onclick=()=>{
+    sfxClick();speak(w.en,'en-US');
+    if(state.learnIdx<total-1){state.learnIdx++;setTimeout(renderLearn,120);}
+    else startGame();
+  };
+}
+function flipWord(){
+  const w=state.group.words[state.learnIdx];
+  if(state.flipped.has(w.en))state.flipped.delete(w.en);else state.flipped.add(w.en);
+  document.getElementById('card').classList.toggle('on',state.flipped.has(w.en));
+}
+
+/* ============ GAME ============ */
+const GAME_TYPES=["tr2en","en2tr","fill","listen","match"];
+function startGame(){
+  const g=state.group;
+  state.score=0;setScore(0);setStreak(0);
+  state.round=0;
+  state.queue=shuffle(GAME_TYPES).slice(0,5);
+  state.totalRounds=state.queue.length;
+  renderRound();
+}
+function renderRound(){
+  if(state.round>=state.queue.length){return renderFinish();}
+  setProgress(.5+ (state.round/state.totalRounds)*.5);
+  const type=state.queue[state.round];
+  const g=state.group;
+  if(type==="match")renderMatch();
+  else{
+    const word=g.words[Math.floor(Math.random()*g.words.length)];
+    const others=shuffle(WORDS.filter(w=>w.en!==word.en)).slice(0,3);
+    const opts=shuffle([word,...others]);
+    renderChoice(type,word,opts);
+  }
+}
+function roundHeader(label){
+  return `<div class="flex items-center justify-between mb-3 cardIn">
+    <button id="back" class="text-sm font-bold text-indigo-500 hover:text-indigo-700 btn px-2 py-1 rounded-lg">← Çık</button>
+    <span class="text-xs font-extrabold bg-violet-100 text-violet-600 px-3 py-1 rounded-full">${label} • ${state.round+1}/${state.totalRounds}</span>
+  </div>`;
+}
+function renderChoice(type,word,opts){
+  const isTr=type==="tr2en";
+  const prompts={
+    tr2en:"Türkçesi verilen kelimenin İngilizcesini bul",
+    en2tr:"İngilizcesi verilen kelimenin Türkçesini bul",
+    fill:"Cümleyi uygun kelime ile tamamla",
+    listen:"Dinle ve doğru seçeneği seç"
+  };
+  let prompt,big="";
+  if(type==="tr2en")big=`<div class="text-2xl sm:text-3xl font-extrabold text-emerald-700 text-center break-words">${esc(word.tr)}</div>`;
+  else if(type==="en2tr")big=`<div class="text-2xl sm:text-3xl font-extrabold text-indigo-700 text-center break-words">${esc(word.en)}</div>`;
+  else if(type==="fill")big=`<div class="text-lg sm:text-xl font-bold text-slate-700 text-center leading-relaxed">The teacher said the results will be ______ .<br><span class="text-xs text-slate-400 font-normal">(cevap: ${type==='fill'?'':'…'})</span></div>`;
+  else big=`<div class="flex flex-col items-center gap-2"><button id="playAudio" class="glow w-24 h-24 rounded-full bg-indigo-600 text-white text-4xl btn">🔊</button><span class="text-xs text-slate-400">Sesi dinlemek için dokun</span></div>`;
+
+  const label={tr2en:"TR → EN",en2tr:"EN → TR",fill:"Boşluk Doldur",listen:"Dinle & Seç"}[type];
+  const optText=type==="listen"?(o=>o.tr):(o=>isTr?o.en:o.tr);
+
+  app.innerHTML=`
+    ${roundHeader(label)}
+    <div class="cardIn rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-200 mb-4">
+      <p class="text-xs uppercase tracking-widest text-indigo-400 font-bold text-center mb-3">${prompts[type]}</p>
+      ${big}
+    </div>
+    <div id="opts" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      ${opts.map((o,i)=>`<button data-i="${i}" class="opt text-left px-4 py-3 rounded-2xl bg-white ring-2 ring-slate-200 font-bold text-slate-700 flex items-center gap-2">
+        <span class="w-7 h-7 shrink-0 rounded-full bg-indigo-100 text-indigo-600 text-sm flex items-center justify-center font-extrabold">${String.fromCharCode(65+i)}</span>
+        <span class="break-words">${esc(optText(o))}</span>
+      </button>`).join('')}
+    </div>
+    <p id="feedback" class="text-center font-bold mt-4 h-6"></p>`;
+
+  document.getElementById('back').onclick=()=>{sfxClick();renderHome();};
+  if(type==="listen"){
+    const p=document.getElementById('playAudio');
+    p.onclick=()=>{speak(word.en,'en-US');};
+    setTimeout(()=>speak(word.en,'en-US'),300);
+  }
+  document.querySelectorAll('#opts .opt').forEach(btn=>{
+    btn.onclick=()=>{
+      if(btn.parentElement.dataset.locked)return;
+      btn.parentElement.dataset.locked="1";
+      const chosen=opts[+btn.dataset.i];
+      const ok=chosen.en===word.en;
+      document.querySelectorAll('#opts .opt').forEach(b=>{
+        b.classList.add('done');
+        if(opts[+b.dataset.i].en===word.en)b.classList.add('correct');
+      });
+      if(ok){
+        sfxGood();setScore(state.score+10);setStreak(state.streak+1);
+        const ft=document.getElementById('feedback');
+        ft.textContent="Harika! ✅ +10";ft.className="text-center font-bold mt-4 h-6 text-emerald-600 bounceIn";
+        if(type!=="listen")sfxToast("+10 ⭐","bg-emerald-500");
+        next();
+      }else{
+        btn.classList.add('wrong');sfxBad();setStreak(0);
+        const ft=document.getElementById('feedback');
+        ft.innerHTML=`Yanlış 😅 Doğru: <span class="text-emerald-600">${esc(type==="listen"?word.tr:isTr?word.en:word.tr)}</span>`;
+        ft.className="text-center font-bold mt-4 h-6 text-rose-600 shake";
+        setTimeout(next,1400);
+      }
+    };
+  });
+}
+function next(){
+  state.round++;setTimeout(renderRound,900);
+}
+
+/* ============ MATCH ============ */
+function renderMatch(){
+  const g=state.group;
+  const pairs=shuffle(g.words).slice(0,Math.min(4,g.words.length));
+  const left=shuffle(pairs);
+  const right=shuffle(pairs);
+  const matched=new Set();let selL=null,selR=null,lock=false;
+  app.innerHTML=`
+    ${roundHeader("Eşleştirme")}
+    <p class="text-xs uppercase tracking-widest text-indigo-400 font-bold text-center mb-3 cardIn">İngilizce ve Türkçe eşleri birleştir</p>
+    <div class="grid grid-cols-2 gap-2 sm:gap-3">
+      <div class="space-y-2 sm:space-y-3" id="colL">
+        ${left.map(w=>`<button data-en="${esc(w.en)}" class="opt l w-full text-left px-3 py-3 rounded-xl bg-indigo-50 ring-2 ring-indigo-200 font-bold text-indigo-800 text-sm sm:text-base break-words">${esc(w.en)}</button>`).join('')}
+      </div>
+      <div class="space-y-2 sm:space-y-3" id="colR">
+        ${right.map(w=>`<button data-en="${esc(w.en)}" class="opt r w-full text-left px-3 py-3 rounded-xl bg-emerald-50 ring-2 ring-emerald-200 font-bold text-emerald-800 text-sm sm:text-base break-words">${esc(w.tr)}</button>`).join('')}
+      </div>
+    </div>
+    <p id="feedback" class="text-center font-bold mt-4 h-6"></p>`;
+  document.getElementById('back').onclick=()=>{sfxClick();renderHome();};
+  const fb=document.getElementById('feedback');
+  function pick(btn,side){
+    if(lock||btn.classList.contains('correct'))return;
+    if(side==='l'){if(selL)selL.classList.remove('ring-4');selL=btn;btn.classList.add('ring-4');}
+    else{if(selR)selR.classList.remove('ring-4');selR=btn;btn.classList.add('ring-4');}
+    sfxClick();
+    if(selL&&selR){
+      lock=true;
+      const a=selL,b=selR;
+      if(a.dataset.en===b.dataset.en){
+        sfxGood();setScore(state.score+10);setStreak(state.streak+1);
+        a.classList.remove('ring-4');b.classList.remove('ring-4');
+        a.classList.add('correct');b.classList.add('correct');
+        matched.add(a.dataset.en);
+        fb.textContent="Eşleşti! ✅ +10";fb.className="text-center font-bold mt-4 h-6 text-emerald-600 bounceIn";
+        selL=selR=null;lock=false;
+        if(matched.size===pairs.length){setTimeout(next,700);}
+      }else{
+        sfxBad();setStreak(0);
+        a.classList.add('wrong');b.classList.add('wrong');
+        fb.textContent="Olmadı, tekrar dene 🤔";fb.className="text-center font-bold mt-4 h-6 text-rose-600 shake";
+        setTimeout(()=>{
+          a.classList.remove('wrong','ring-4');b.classList.remove('wrong','ring-4');
+          selL=selR=null;lock=false;fb.textContent="";
+        },700);
+      }
+    }
+  }
+  document.querySelectorAll('.l').forEach(b=>b.onclick=()=>pick(b,'l'));
+  document.querySelectorAll('.r').forEach(b=>b.onclick=()=>pick(b,'r'));
+}
+
+/* ============ FINISH ============ */
+function renderFinish(){
+  setProgress(1);
+  const maxScore=state.totalRounds*10;
+  const pct=Math.round((state.score/maxScore)*100);
+  state.completed=state.completed||{};
+  state.completed[state.group.name]=true;
+  const stars=pct>=90?"⭐⭐⭐":pct>=60?"⭐⭐":"⭐";
+  app.innerHTML=`
+    <div class="text-center cardIn py-6">
+      <div class="text-6xl bounceIn">${pct>=60?'🎉':'💪'}</div>
+      <h2 class="text-2xl font-extrabold text-indigo-700 mt-3">${pct>=60?'Tebrikler!':'İyi deneme!'}</h2>
+      <p class="text-slate-500 text-sm mt-1">${esc(state.group.name)} grubu tamamlandı</p>
+      <div class="text-4xl mt-3">${stars}</div>
+      <div class="inline-flex items-center gap-2 mt-4 bg-indigo-50 rounded-2xl px-6 py-3">
+        <span class="font-extrabold text-indigo-700 text-2xl">${state.score}</span>
+        <span class="text-slate-400 text-sm">/ ${maxScore} puan</span>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
+        <button id="again" class="btn px-6 py-3 rounded-2xl font-extrabold bg-indigo-600 text-white">🔁 Tekrar Oyna</button>
+        <button id="home" class="btn px-6 py-3 rounded-2xl font-extrabold bg-slate-100 text-slate-700">📚 Gruplar</button>
+      </div>
+    </div>`;
+  document.getElementById('again').onclick=()=>{sfxClick();startGame();};
+  document.getElementById('home').onclick=()=>{sfxClick();renderHome();};
+  if(pct>=60)sfxGood();
+}
+
+renderHome();
+</script>
+</body>
+</html>
