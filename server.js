@@ -47,6 +47,10 @@ app.get(["/game/lefcraft-classic", "/game/lefcraft-classic/"], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, "lefcraft_classic.html"));
 });
 
+app.get(["/game/lefcraft", "/game/lefcraft/"], (req, res) => {
+  res.sendFile(path.join(PAGES_DIR, "lefcraft.html"));
+});
+
 // ---------- Statik dosyalar ( / => public/index.html ) ----------
 app.use(
   express.static(PUBLIC_DIR, {
