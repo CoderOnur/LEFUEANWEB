@@ -51,6 +51,10 @@ app.get(["/game/lefcraft", "/game/lefcraft/"], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, "lefcraft.html"));
 });
 
+app.get(["/game/anthena-beta", "/game/anthena-beta/"], (req, res) => {
+  res.sendFile(path.join(PAGES_DIR, "anthena_beta.html"));
+});
+
 // ---------- Statik dosyalar ( / => public/index.html ) ----------
 app.use(
   express.static(PUBLIC_DIR, {
