@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kahvede Okey 3D</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#1c120b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fdf3de;touch-action:none}
+#scene{position:fixed;left:0;top:0;display:block}
+button{font:inherit;font-weight:700;font-size:13px;border:0;border-radius:10px;padding:9px 11px;background:#f4d58d;color:#3a1f0b;box-shadow:0 3px 0 #a5782f;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #a5782f}
+button:disabled{opacity:.38;cursor:default}
+button.red{background:#c8432f;color:#fff;box-shadow:0 3px 0 #7d2417}
+#top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 0;pointer-events:none;z-index:5}
+#top>div{display:flex;gap:6px;pointer-events:auto;align-items:flex-start}
+#top>#scores{display:block;background:#000a;border-radius:10px;padding:5px 9px;font-size:12px;line-height:1.5;min-width:112px}
+#scores div{display:flex;justify-content:space-between;gap:10px}
+#scores .on{color:#ffd45c;font-weight:800}
+#info{position:fixed;left:50%;transform:translateX(-50%);background:#000b;border-radius:20px;padding:6px 14px;font-size:13px;text-align:center;max-width:92vw;z-index:5;pointer-events:none}
+.tag{position:fixed;transform:translate(-50%,-50%);font-size:11px;background:#000a;padding:2px 8px;border-radius:9px;pointer-events:none;white-space:nowrap;z-index:2}
+.bubble{position:fixed;transform:translate(-50%,-100%);background:#fffaf0;color:#2b1a0c;border-radius:14px;padding:7px 11px;font-size:13px;font-weight:600;max-width:190px;width:max-content;text-align:center;pointer-events:none;z-index:4;box-shadow:0 4px 12px #0007;opacity:0;transition:opacity .25s}
+.bubble.show{opacity:1}
+#panel{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(#5a3318,#341b0b);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #0009;z-index:6}
+#actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+#rack{position:relative;margin:0 auto;touch-action:none}
+.shelf{position:absolute;left:0;right:0;height:9px;border-radius:3px;background:linear-gradient(#d79a57,#8a5426);box-shadow:0 4px 6px #0008}
+.tile{position:absolute;background:linear-gradient(160deg,#fffdf4,#eadfc2);border-radius:5px;box-shadow:0 3px 0 #b7a67d,0 4px 6px #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;line-height:1;touch-action:none;cursor:grab;transition:left .15s,top .15s}
+.tile i{font-style:normal;margin-top:4px;font-size:.55em}
+.tile.sel{outline:3px solid #2fd36b;transform:translateY(-6px)}
+.tile.okey{background:linear-gradient(160deg,#fff6b8,#f2cf55)}
+.tile.new{outline:3px solid #ff9d2e}
+.tile.drag{transition:none;z-index:50;transform:scale(1.15)}
+.tile i,.tile span{display:block}
+.tile:not(.c0):not(.c1):not(.c2):not(.c3){color:#7a2a8a}
+.c0{color:#c4231b}.c1{color:#17171a}.c2{color:#1556b8}.c3{color:#d28a00}
+.modal{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:100;padding:12px}
+.card{background:linear-gradient(#5f391d,#37200f);border:3px solid #c89a54;border-radius:18px;padding:18px;max-width:520px;width:100%;max-height:100%;overflow:auto;text-align:center;touch-action:pan-y}
+.card h1{font-size:28px;color:#ffd45c;margin-bottom:6px}
+.card p{font-size:14px;line-height:1.5;margin:8px 0}
+.card input,.card select{font:inherit;padding:8px;border-radius:8px;border:0;margin:4px;max-width:180px;user-select:text;-webkit-user-select:text}
+.sets{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0}
+.set{display:flex;gap:2px}
+.set .tile{position:static;width:25px;height:35px;font-size:14px;cursor:default}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="top">
+  <div id="scores"></div>
+  <div>
+    <button id="teaBtn">🍵 Çay</button>
+    <button id="soundBtn">🔊</button>
+    <button id="helpBtn">❓</button>
+  </div>
+</div>
+<div id="info">Kahveye hoş geldin</div>
+<div id="panel">
+  <div id="actions">
+    <button id="drawBtn">Yerden Çek</button>
+    <button id="takeBtn">Soldakini Al</button>
+    <button id="discardBtn">Taşı At</button>
+    <button id="finishBtn" class="red">BİTİR</button>
+    <button id="runBtn">Seri Diz</button>
+    <button id="pairBtn">Çift Diz</button>
+    <button id="showBtn" class="hidden">Gösterge Göster</button>
+  </div>
+  <div id="rack"></div>
+</div>
+
+<div class="modal" id="menu">
+  <div class="card">
+    <h1>☕ Kahvede Okey</h1>
+    <p>Rıfat Dayı, Nermin Abla ve Elif masada seni bekliyor.</p>
+    <input id="nameIn" maxlength="12" placeholder="Adın">
+    <select id="levelIn">
+      <option value="0">Acemi masa</option>
+      <option value="1" selected>Mahalle ustası</option>
+    </select>
+    <p><button id="startBtn">Masaya Otur</button></p>
+  </div>
+</div>
+<div class="modal hidden" id="help">
+  <div class="card">
+    <h1>Nasıl Oynanır?</h1>
+    <p>Sıra sana gelince yerden taş çek ya da solundakinin attığını al, sonra bir taş at.</p>
+    <p><b>Per:</b> Aynı renk ardışık en az 3 taş (12-13-1 olur) ya da aynı sayının farklı renklerinden 3-4 taş.<br><b>Çifte:</b> 7 aynı çift.</p>
+    <p>Sarı zeminli taş <b>okey</b>dir, her taşın yerine geçer. ★ sahte okey, okey taşının sayı ve rengindedir.</p>
+    <p>Bitirmek için fazla taşı seç, <b>BİTİR</b>'e bas.</p>
+    <p>Taşı sürükleyerek diz. Yukarı (masaya) sürüklersen ya da çift dokunursan atarsın.</p>
+    <p>Herkes 20 puanla başlar. Normal bitiş rakiplerden 2, çifte veya okey atarak bitiş 4, ikisi birden 8 düşürür. Gösterge 1 düşürür.</p>
+    <p><button id="closeHelp">Anladım</button></p>
+  </div>
+</div>
+<div class="modal hidden" id="result">
+  <div class="card"><h1 id="resTitle"></h1><div id="resBody"></div><p><button id="nextBtn">Devam</button></p></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/*LOGIC-START*/
+const CNAMES = ["Kırmızı", "Siyah", "Mavi", "Sarı"];
+function makeDeck() {
+  const d = []; let id = 0;
+  for (let k = 0; k < 2; k++)
+    for (let c = 0; c < 4; c++)
+      for (let n = 1; n <= 13; n++) d.push({ id: id++, c, n, fake: false });
+  d.push({ id: id++, c: -1, n: 0, fake: true }, { id: id++, c: -1, n: 0, fake: true });
+  return d;
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const isWild = (t, ok) => !t.fake && t.c === ok.c && t.n === ok.n;
+const eff = (t, ok) => t.fake ? ok : t;           // sahte okey = okey taşının değeri
+const idx = (c, n) => c * 13 + n - 1;
+
+function toCounts(tiles, ok) {
+  const cnt = new Array(52).fill(0); let w = 0;
+  for (const t of tiles) {
+    if (isWild(t, ok)) w++;
+    else { const e = eff(t, ok); cnt[idx(e.c, e.n)]++; }
+  }
+  return { cnt, w };
+}
+// index i taşını içeren tüm geçerli per'ler: {use:[indeksler], wild:n, slots:[indeks | -1]}
+function meldsFor(cnt, w, i) {
+  const c = i / 13 | 0, n = i % 13 + 1, out = [];
+  const build = positions => {
+    const rec = (k, use, wild, slots) => {
+      if (k === positions.length) { out.push({ use, wild, slots }); return; }
+      const p = positions[k];
+      if (p === i) return rec(k + 1, use, wild, slots.concat(i));
+      if (p >= 0 && cnt[p] > 0) rec(k + 1, use.concat(p), wild, slots.concat(p));
+      if (wild < w) rec(k + 1, use, wild + 1, slots.concat(-1));
+    };
+    rec(0, [i], 0, []);
+  };
+  // seri (12-13-1 dahil); 5'ten uzun seri zaten parçalanabilir
+  for (const pos of n === 1 ? [1, 14] : [n])
+    for (let len = 3; len <= 5; len++)
+      for (let s = Math.max(1, pos - len + 1); s <= pos && s + len - 1 <= 14; s++) {
+        const a = [];
+        for (let v = s; v < s + len; v++) a.push(idx(c, v === 14 ? 1 : v));
+        build(a);
+      }
+  // aynı sayı, farklı renk
+  const others = [0, 1, 2, 3].filter(x => x !== c);
+  for (let m = 0; m < 8; m++) {
+    const cols = others.filter((_, b) => m >> b & 1);
+    if (cols.length >= 2) build([i].concat(cols.map(x => idx(x, n))));
+  }
+  return out;
+}
+// En çok taşı per yapan diziliş
+function bestMelds(tiles, ok) {
+  const { cnt, w } = toCounts(tiles, ok), memo = new Map();
+  const solve = (from, wl) => {
+    let i = from; while (i < 52 && !cnt[i]) i++;
+    if (i === 52) return { covered: 0, melds: [] };
+    const key = cnt.join("") + wl;
+    const hit = memo.get(key); if (hit) return hit;
+    cnt[i]--; let best = solve(i, wl); cnt[i]++;           // bu taşı boşta bırak
+    for (const m of meldsFor(cnt, wl, i)) {
+      m.use.forEach(u => cnt[u]--);
+      const r = solve(i, wl - m.wild);
+      m.use.forEach(u => cnt[u]++);
+      const val = r.covered + m.use.length + m.wild;
+      if (val > best.covered) best = { covered: val, melds: [m].concat(r.melds) };
+    }
+    memo.set(key, best); return best;
+  };
+  return solve(0, w);
+}
+function isPairsHand(tiles, ok) {
+  if (tiles.length !== 14) return false;
+  const { cnt, w } = toCounts(tiles, ok);
+  const singles = cnt.reduce((s, v) => s + v % 2, 0);
+  return singles <= w && (w - singles) % 2 === 0;
+}
+const isMeldHand = (tiles, ok) => tiles.length === 14 && bestMelds(tiles, ok).covered === 14;
+const winType = (tiles, ok) => isPairsHand(tiles, ok) ? "pairs" : isMeldHand(tiles, ok) ? "melds" : null;
+
+// Gerçek taş nesnelerini gruplara ayırır
+function arrange(tiles, ok, pairs) {
+  const pool = tiles.slice(), groups = [];
+  const grab = pred => { const k = pool.findIndex(pred); return k < 0 ? null : pool.splice(k, 1)[0]; };
+  const at = i => grab(t => !isWild(t, ok) && idx(eff(t, ok).c, eff(t, ok).n) === i);
+  if (pairs) {
+    const by = {};
+    for (const t of tiles) if (!isWild(t, ok)) { const e = eff(t, ok), k = idx(e.c, e.n); (by[k] = by[k] || []).push(t); }
+    const singles = [];
+    Object.keys(by).forEach(k => { const a = by[k]; while (a.length >= 2) groups.push(a.splice(0, 2)); if (a.length) singles.push(a[0]); });
+    const wilds = tiles.filter(t => isWild(t, ok));
+    while (wilds.length && singles.length) groups.push([singles.shift(), wilds.shift()]);
+    if (wilds.length) groups.push(wilds.splice(0));
+    const used = new Set(groups.flat().map(t => t.id));
+    return { groups, rest: tiles.filter(t => !used.has(t.id)) };
+  }
+  for (const m of bestMelds(tiles, ok).melds)
+    groups.push(m.slots.map(s => s < 0 ? grab(t => isWild(t, ok)) : at(s)));
+  pool.sort((a, b) => eff(a, ok).c - eff(b, ok).c || eff(a, ok).n - eff(b, ok).n);
+  return { groups, rest: pool };
+}
+// Bot değerlendirmesi
+function handScore(tiles, ok) {
+  const { cnt, w } = toCounts(tiles, ok);
+  let near = 0, pairs = 0;
+  for (let i = 0; i < 52; i++) {
+    if (!cnt[i]) continue;
+    const c = i / 13 | 0, n = i % 13 + 1;
+    pairs += cnt[i] >> 1;
+    if (n < 13 && cnt[i + 1]) near += 3;
+    if (n < 12 && cnt[i + 2]) near += 1.5;
+    if (n === 13 && cnt[idx(c, 1)]) near += 1;
+    for (let d = c + 1; d < 4; d++) if (cnt[idx(d, n)]) near += 2;
+  }
+  const pairScore = (pairs + w) >= 5 ? (pairs + w) * 190 : 0;
+  return Math.max(bestMelds(tiles, ok).covered * 100 + near, pairScore + near * .2) + w * 40;
+}
+function chooseDiscard(hand, ok, level) {
+  const opts = [], seen = {};
+  for (const t of hand) {
+    if (isWild(t, ok)) continue;
+    const k = t.fake ? "f" : t.c + "-" + t.n;
+    if (seen[k]) continue; seen[k] = 1;
+    opts.push({ t, s: handScore(hand.filter(x => x !== t), ok) });
+  }
+  opts.sort((a, b) => b.s - a.s);
+  if (!opts.length) return hand[0];
+  if (level === 0 && opts.length > 3 && Math.random() < .4) return opts[1 + (Math.random() * 3 | 0)].t;
+  return opts[0].t;
+}
+function findFinish(hand, ok) {
+  // önce okey atarak bitmeyi dener
+  const order = hand.slice().sort((a, b) => isWild(b, ok) - isWild(a, ok));
+  for (const t of order) { const type = winType(hand.filter(x => x !== t), ok); if (type) return { tile: t, type }; }
+  return null;
+}
+/*LOGIC-END*/
+
+if (!window.THREE) {
+  document.body.innerHTML = '<div class="modal"><div class="card"><h1>Three.js yüklenemedi</h1><p>İnternet bağlantını kontrol edip sayfayı yenile.</p></div></div>';
+  throw new Error("three yok");
+}
+
+/* ================= 3D SAHNE ================= */
+const $ = id => document.getElementById(id);
+const canvas = $("scene");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a1a10);
+scene.fog = new THREE.Fog(0x2a1a10, 38, 75);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 200);
+
+scene.add(new THREE.HemisphereLight(0xfff0d8, 0x3a2210, .65));
+const lamp = new THREE.PointLight(0xffd9a0, .75, 45, 1.5);
+lamp.position.set(0, 11, 1); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.002;
+scene.add(lamp);
+const fill = new THREE.DirectionalLight(0xbcd2ff, .2); fill.position.set(-8, 10, 12); scene.add(fill);
+
+const mats = {};
+const mat = color => mats[color] || (mats[color] = new THREE.MeshStandardMaterial({ color, roughness: .8 }));
+function mesh(geo, material, x, y, z, parent) {
+  const m = new THREE.Mesh(geo, typeof material === "number" ? mat(material) : material);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  (parent || scene).add(m); return m;
+}
+const box = (w, h, d, c, x, y, z, p) => mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, p);
+const cyl = (a, b, h, c, x, y, z, p, s) => mesh(new THREE.CylinderGeometry(a, b, h, s || 20), c, x, y, z, p);
+const ball = (r, c, x, y, z, p) => mesh(new THREE.SphereGeometry(r, 20, 16), c, x, y, z, p);
+
+function canvasTex(w, h, draw) {
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  draw(cv.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+}
+const woodTex = (base, line, rep) => {
+  const t = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    g.strokeStyle = line;
+    for (let i = 0; i < 90; i++) {
+      g.globalAlpha = Math.random() * .35; g.lineWidth = Math.random() * 3;
+      const y = Math.random() * h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(80, y + 8, 170, y - 8, w, y); g.stroke();
+    }
+    g.globalAlpha = 1; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 2);
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); return t;
+};
+const wood = new THREE.MeshStandardMaterial({ map: woodTex("#8a5528", "#3d210c", 1), roughness: .6 });
+const felt = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = "#1d6b43"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 5000; i++) { g.fillStyle = Math.random() < .5 ? "#ffffff0c" : "#0000001c"; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+}), roughness: 1 });
+
+// Oda
+mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshStandardMaterial({ map: woodTex("#5d3b20", "#24140a", 8) }), 0, -6, 0).rotation.x = -Math.PI / 2;
+box(60, 24, .5, 0xc9a979, 0, 6, -24);
+box(60, 6, .7, 0x6b3f1f, 0, -3, -23.8);
+for (const s of [-1, 1]) box(.5, 24, 60, 0xb9986a, s * 28, 6, 0);
+function sign(text, w, h, x, y, z, bg, fg) {
+  const tex = canvasTex(512, Math.round(512 * h / w), (g, cw, ch) => {
+    g.fillStyle = bg; g.fillRect(0, 0, cw, ch); g.strokeStyle = fg; g.lineWidth = 10; g.strokeRect(8, 8, cw - 16, ch - 16);
+    g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+    const lines = text.split("\n");
+    lines.forEach((l, i) => { g.font = "bold " + Math.min(ch / (lines.length + 1), 70) + "px serif"; g.fillText(l, cw / 2, ch * (i + 1) / (lines.length + 1), cw - 40); });
+  });
+  mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }), x, y, z);
+}
+sign("DOSTLAR KIRAATHANESİ", 14, 2.6, 0, 9, -23.6, "#4a1f12", "#ffd98a");
+sign("ÇAY 15 ₺\nKAHVE 50 ₺\nMUHABBET BEDAVA", 6, 5, -13, 5, -23.6, "#1e3a2a", "#f5f0dc");
+sign("VERESİYE\nYOKTUR", 5, 3.4, 12, 5.5, -23.6, "#f2e6c8", "#8a1c10");
+// pencereler
+for (const x of [-21, 21]) {
+  box(7, 8, .3, 0x4a2a14, x, 5, -23.6);
+  mesh(new THREE.PlaneGeometry(6, 7), new THREE.MeshBasicMaterial({ color: 0x9fc4e8 }), x, 5, -23.4);
+  box(.2, 7, .2, 0x4a2a14, x, 5, -23.3); box(6, .2, .2, 0x4a2a14, x, 5, -23.3);
+}
+// çay ocağı ve semaver
+box(8, 4, 2.5, wood, 18, -4, -17);
+cyl(1, 1.1, 2.4, new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: .7, roughness: .3 }), 17, -.8, -17);
+cyl(.55, .8, .9, 0xb9bec4, 17, .9, -17);
+for (let i = 0; i < 4; i++) cyl(.25, .18, .6, 0xa33a12, 19 + i * .7, -1.7, -16.5);
+// avize
+cyl(.05, .05, 8, 0x222222, 0, 20, -4);
+mesh(new THREE.ConeGeometry(2.2, 1.4, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x8a2b1a, side: THREE.DoubleSide }), 0, 16, -4).castShadow = false;
+
+// Masa
+box(17, .7, 17, wood, 0, -.55, 0);
+box(15, .12, 15, felt, 0, -.14, 0);
+for (const s of [-1, 1]) { box(17, .5, .6, wood, 0, 0, s * 8.2); box(.6, .5, 17, wood, s * 8.2, 0, 0); }
+for (const x of [-7.4, 7.4]) for (const z of [-7.4, 7.4]) box(.8, 5.2, .8, wood, x, -3.4, z);
+
+// Çay bardakları
+const glassMat = new THREE.MeshStandardMaterial({ color: 0xe8f6ff, transparent: true, opacity: .3, roughness: .1, depthWrite: false });
+function teaGlass(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  cyl(.72, .55, .12, 0xc0392b, 0, 0, 0, g);
+  const profile = [[.001, 0], [.34, 0], [.38, .2], [.25, .6], [.27, .85], [.4, 1.25]].map(p => new THREE.Vector2(p[0], p[1]));
+  const liquid = new THREE.Group(); liquid.position.y = .1; g.add(liquid);
+  const tea = new THREE.MeshStandardMaterial({ color: 0xa5300b, roughness: .25, emissive: 0x3a0d00 });
+  cyl(.33, .3, .3, tea, 0, .15, 0, liquid); cyl(.22, .33, .4, tea, 0, .5, 0, liquid); cyl(.3, .22, .35, tea, 0, .87, 0, liquid);
+  mesh(new THREE.LatheGeometry(profile, 24), glassMat, 0, .06, 0, g).castShadow = false;
+  box(.22, .18, .22, 0xffffff, .55, .15, .25, g);
+  return { g, liquid };
+}
+const teas = [teaGlass(3.6, 6.4), teaGlass(6.4, -3.6), teaGlass(-3.6, -6.4), teaGlass(-6.4, 3.6)];
+
+// İnsanlar (hepsi ilkel şekillerden)
+function person(o) {
+  const g = new THREE.Group(); scene.add(g);
+  box(3.4, .4, 3, 0x6b3f1f, 0, -2.6, -.3, g);
+  box(3.4, 4.2, .35, 0x6b3f1f, 0, -.5, -1.8, g);
+  cyl(1.05, 1.45, 3.4, o.shirt, 0, -.7, 0, g);
+  ball(1.08, o.shirt, 0, .95, 0, g).scale.set(1.15, .65, .9);
+  if (o.vest) box(1.3, 2.2, .2, o.vest, 0, .1, 1.1, g);
+  cyl(.35, .4, .6, o.skin, 0, 1.75, 0, g);
+  const head = new THREE.Group(); head.position.set(0, 2.85, 0); g.add(head);
+  ball(1.05, o.skin, 0, 0, 0, head);
+  for (const s of [-1, 1]) {
+    ball(.17, 0xffffff, s * .37, .12, .93, head);
+    ball(.09, 0x2a170c, s * .37, .12, 1.07, head);
+    box(.45, o.m ? .14 : .07, .1, o.m ? 0x777777 : 0x3a2214, s * .38, .42, .98, head);
+    ball(.2, o.skin, s * 1.03, 0, 0, head);
+  }
+  ball(.19, o.skin, 0, -.12, 1.07, head);
+  const mouth = box(.45, .09, .08, 0x8d2f2a, 0, -.56, .92, head);
+  const hairCap = (r, c) => {
+    const m = mesh(new THREE.SphereGeometry(r, 24, 16, 0, Math.PI * 2, 0, Math.PI * .52), c, 0, .08, -.06, head);
+    m.rotation.x = -.42; return m;
+  };
+  if (o.m) {                     // dayı: kasket ve pala bıyık
+    for (const s of [-1, 1]) box(.55, .2, .2, 0xcfcfcf, s * .26, -.36, 1.02, head).rotation.z = -s * .25;
+    hairCap(1.1, 0x9a9a9a);
+    cyl(1.05, 1.12, .42, 0x4b4f55, 0, .84, 0, head);
+    box(1.2, .12, .6, 0x3b3f45, 0, .68, 1.05, head);
+  } else if (o.scarf) {          // abla: yazma, gözlük
+    hairCap(1.17, o.scarf);
+    mesh(new THREE.ConeGeometry(1.2, 1.8, 20, 1, true), o.scarf, 0, -.55, -.45, head).rotation.x = Math.PI;
+    for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.27, .035, 8, 24), 0x55381f, s * .37, .12, 1.11, head);
+  } else {                       // genç kadın: uzun saç, küpe
+    hairCap(1.13, o.hair);
+    ball(1.05, o.hair, 0, -.3, -.45, head).scale.set(1.08, 1.35, .7);
+    for (const s of [-1, 1]) ball(.1, 0xffd45c, s * 1.15, -.35, .05, head);
+  }
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const a = new THREE.Group(); a.position.set(s * 1.25, .9, 0); g.add(a);
+    const upper = cyl(.33, .28, 1.9, o.shirt, s * .15, -.55, .55, a); upper.rotation.x = -.85;
+    const fore = cyl(.26, .22, 1.6, o.shirt, s * .05, -.95, 1.7, a); fore.rotation.x = -1.5;
+    ball(.3, o.skin, -s * .02, -.98, 2.55, a);
+    arms.push(a);
+  }
+  return { g, head, mouth, arms, talk: 0, drink: 0, reach: 0 };
+}
+
+const SEATS = [
+  null,
+  { name: "Rıfat Dayı", o: { skin: 0xd9a27a, shirt: 0xd8d2c2, vest: 0x5a4632, m: true },
+    say: ["Yeğenim, acele etme, taş kaçmıyor.", "Bizim zamanımızda okey böyle mi oynanırdı!", "Al bakalım, hayrını gör.", "Ocakçı! Bir demli daha!", "Elim de elmiş ha...", "Hanım arasa, burada yokum."] },
+  { name: "Nermin Abla", o: { skin: 0xe8b48e, shirt: 0x7a3b69, scarf: 0x2f8f83 },
+    say: ["Ay şu taşlara bak, yüzüme gülmüyor.", "Canım, çayın soğuyor.", "Böreği fırında unutmadım inşallah.", "Rıfat Bey, gözün ıstakamda olmasın!", "Dur bakayım, güzel taş geldi.", "Kaybeden çayları ısmarlar, ona göre."] },
+  { name: "Elif", o: { skin: 0xf0c09a, shirt: 0xe0703c, hair: 0x3b2112 },
+    say: ["Bu el bende, haberiniz olsun.", "Dayı, o taşı atmayacaktın!", "Bir saniye, diziyorum.", "Şansıma inanamıyorum ya.", "Okey kimde, itiraf etsin.", "Çifte mi gitsem acaba?"] }
+];
+const seatPos = [[0, 11], [11, 0], [0, -11], [-11, 0]];
+const people = [null];
+for (let i = 1; i < 4; i++) {
+  const p = person(SEATS[i].o);
+  p.g.position.set(seatPos[i][0], 0, seatPos[i][1]);
+  p.g.rotation.y = Math.atan2(-seatPos[i][0], -seatPos[i][1]);
+  people.push(p);
+}
+// arka masalardaki müdavimler
+[[-17, -13, 0x3f6fb0, true], [-12, -15, 0x8c3d3d, false], [13, -12, 0x4d7a45, true]].forEach((a, k) => {
+  const p = person({ skin: 0xd9a27a, shirt: a[2], m: a[3], hair: 0x8a4a1c });
+  p.g.position.set(a[0], -1.5, a[1]); p.g.scale.setScalar(.85); p.g.rotation.y = k === 1 ? -.8 : .8;
+});
+for (const [x, z] of [[-14.5, -12], [15, -10]]) { cyl(2.4, 2.4, .25, wood, x, -2.3, z); cyl(.25, .5, 3.6, wood, x, -4.1, z); cyl(.2, .14, .5, 0xa33a12, x, -1.9, z + .5); }
+
+/* ================= 3D TAŞLAR ================= */
+const COLORS = ["#c4231b", "#17171a", "#1556b8", "#d28a00"];
+const TW = .9, TH = 1.25, TD = .32;
+const tileGeo = new THREE.BoxGeometry(TW, TH, TD);
+const ivory = mat(0xefe5c9), back = mat(0xd9c494);
+const faceCache = {};
+function faceMat(t, ok) {
+  const wild = ok && isWild(t, ok), key = t.fake ? "f" : t.c + "-" + t.n + (wild ? "w" : "");
+  if (faceCache[key]) return faceCache[key];
+  const tex = canvasTex(128, 176, (g, w, h) => {
+    g.fillStyle = wild ? "#f7dc6a" : "#fbf6e6"; g.fillRect(0, 0, w, h);
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = t.fake ? "#7a2a8a" : COLORS[t.c];
+    g.font = "900 " + (t.fake ? 100 : 86) + "px system-ui,sans-serif";
+    g.fillText(t.fake ? "★" : t.n, w / 2, h * .4);
+    g.beginPath(); g.arc(w / 2, h * .76, 13, 0, 7); g.fill();
+  });
+  return faceCache[key] = new THREE.MeshStandardMaterial({ map: tex, roughness: .5 });
+}
+// yön: +z yüzü ön
+function tileMesh(face) {
+  const f = face || back;
+  const m = new THREE.Mesh(tileGeo, [ivory, ivory, ivory, ivory, f, back]);
+  m.castShadow = true; return m;
+}
+function flatTile(face, x, y, z, rot, parent) {
+  const m = tileMesh(face); m.position.set(x, y, z);
+  m.rotation.set(-Math.PI / 2, 0, rot || 0); parent.add(m); return m;
+}
+const dyn = new THREE.Group(); scene.add(dyn);
+const pilePos = [[5.4, 5.4], [5.4, -5.4], [-5.4, -5.4], [-5.4, 5.4]];
+let deckHit = null, pileHit = [];
+
+function redraw() {
+  while (dyn.children.length) {
+    const o = dyn.children[0]; dyn.remove(o);
+    o.traverse && o.traverse(c => c.geometry && c.geometry !== tileGeo && c.geometry.dispose());
+  }
+  pileHit = []; deckHit = null;
+  if (!G) return;
+  // deste
+  const stacks = Math.ceil(G.deck.length / 5);
+  for (let s = 0; s < stacks; s++) {
+    const n = Math.min(5, G.deck.length - s * 5);
+    for (let k = 0; k < n; k++) flatTile(null, -3 + (s % 5) * 1.05, k * TD + .08, -1.2 + (s / 5 | 0) * 1.5, 0, dyn).rotation.x = Math.PI / 2;
+  }
+  deckHit = new THREE.Mesh(new THREE.BoxGeometry(6, 2, 3.4), new THREE.MeshBasicMaterial({ visible: false }));
+  deckHit.position.set(-.9, .8, -.4); dyn.add(deckHit);
+  const ind = flatTile(faceMat(G.indicator, null), 3.6, .1, -.4, 0, dyn); ind.scale.setScalar(1.3);
+  // atılan taşlar
+  G.discards.forEach((pile, i) => {
+    const [x, z] = pilePos[i];
+    box(1.5, .04, 1.9, 0x14502f, x, -.05, z, dyn);
+    pile.slice(-4).forEach((t, k) => flatTile(faceMat(t, G.okey), x, .1 + k * TD, z, (t.id % 7 - 3) * .03, dyn).scale.setScalar(1.25));
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 2.8), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.set(x, .8, z); hit.userData.pile = i; dyn.add(hit); pileHit.push(hit);
+  });
+  // rakip ıstakaları
+  for (let p = 1; p < 4; p++) {
+    const g = new THREE.Group(); dyn.add(g);
+    g.position.set(seatPos[p][0] * .63, 0, seatPos[p][1] * .63);
+    g.rotation.y = people[p].g.rotation.y;
+    box(7.4, .35, .9, wood, 0, .1, 0, g);
+    G.hands[p].forEach((t, k) => {
+      const m = tileMesh(faceMat(t, G.okey)); m.scale.setScalar(.72);
+      m.position.set(-3.15 + (k % 8) * .9, .7 + (k / 8 | 0) * .72, -(k / 8 | 0) * .28);
+      m.rotation.y = Math.PI; m.rotation.x = .18; g.add(m);   // yüzü sahibine dönük
+    });
+  }
+}
+
+const flights = [];
+function fly(tile, faceUp, from, to, done) {
+  const m = tileMesh(faceUp ? faceMat(tile, G.okey) : null);
+  m.rotation.x = faceUp ? -Math.PI / 2 : Math.PI / 2; m.scale.setScalar(1.2); scene.add(m);
+  flights.push({ m, from: new THREE.Vector3(...from), to: new THREE.Vector3(...to), t: 0, done });
+}
+const seatPoint = p => p === 0 ? [0, 1, 9] : [seatPos[p][0] * .63, 1.4, seatPos[p][1] * .63];
+const pilePoint = i => [pilePos[i][0], .8, pilePos[i][1]];
+const DECK_POINT = [-.9, 1.7, -.4];
+
+/* ================= SES ================= */
+let actx = null, muted = false;
+function beep(freq, dur, type, vol, delay) {
+  if (muted || !actx) return;
+  const t = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur);
+}
+const clack = () => { beep(900 + Math.random() * 300, .05, "square", .08); beep(220, .07, "triangle", .15); };
+const clink = () => { beep(2600, .25, "sine", .06); beep(3400, .2, "sine", .04, .09); };
+const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => beep(f, .3, "triangle", .12, i * .13));
+function initAudio() {
+  if (actx) { actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (AC) actx = new AC();
+}
+
+/* ================= KONUŞMA ve İSİMLER ================= */
+const tags = [], bubbles = [], bubbleTimers = [];
+for (let i = 1; i < 4; i++) {
+  tags[i] = document.body.appendChild(Object.assign(document.createElement("div"), { className: "tag", textContent: SEATS[i].name }));
+  bubbles[i] = document.body.appendChild(Object.assign(document.createElement("div"), { className: "bubble" }));
+}
+function say(p, text) {
+  for (let i = 1; i < 4; i++) if (i !== p) bubbles[i].classList.remove("show");
+  bubbles[p].textContent = text || SEATS[p].say[Math.random() * SEATS[p].say.length | 0];
+  bubbles[p].classList.add("show"); people[p].talk = 1.6;
+  clearTimeout(bubbleTimers[p]);
+  bubbleTimers[p] = setTimeout(() => bubbles[p].classList.remove("show"), 2800);
+}
+const tmpV = new THREE.Vector3();
+function placeLabels() {
+  for (let i = 1; i < 4; i++) {
+    const put = (el, y) => {
+      tmpV.set(seatPos[i][0], y, seatPos[i][1]).project(camera);
+      const half = el.offsetWidth / 2 + 4;
+      el.style.left = Math.min(canvas.clientWidth - half, Math.max(half, (tmpV.x + 1) / 2 * canvas.clientWidth)) + "px";
+      el.style.top = Math.max(el.offsetHeight + 64, (1 - tmpV.y) / 2 * canvas.clientHeight) + "px";
+    };
+    put(tags[i], 4.9); put(bubbles[i], 5.6);
+  }
+}
+
+/* ================= OYUN ================= */
+let G = null, match = null, timers = [];
+let myName = "Sen", level = 1;
+const nameOf = p => p === 0 ? myName : SEATS[p].name;
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const info = text => $("info").textContent = text;
+
+function newMatch() { match = { scores: [20, 20, 20, 20], starter: 0 }; newRound(); }
+function newRound() {
+  timers.forEach(clearTimeout); timers = [];
+  const deck = shuffle(makeDeck());
+  const k = deck.findIndex(t => !t.fake);
+  const indicator = deck.splice(k, 1)[0];
+  const okey = { c: indicator.c, n: indicator.n % 13 + 1 };
+  const hands = [[], [], [], []];
+  for (let p = 0; p < 4; p++) hands[p] = deck.splice(0, p === match.starter ? 15 : 14);
+  G = { deck, indicator, okey, hands, discards: [[], [], [], []], turn: match.starter, phase: "discard", turns: 0, shown: [false, false, false, false], busy: false, over: false };
+  slots = new Array(SLOTS).fill(null); selected = null; newest = null;
+  hands[0].forEach((t, i) => slots[i] = t);
+  teas.forEach(t => t.full = 1);
+  redraw(); renderRack(); updateUI();
+  info("Gösterge " + CNAMES[indicator.c] + " " + indicator.n + " · Okey " + CNAMES[okey.c] + " " + okey.n);
+  later(() => say(1 + (Math.random() * 3 | 0), "Hadi bakalım, taşlar dağıldı!"), 500);
+  later(startTurn, 1800);
+}
+function startTurn() {
+  if (G.over) return;
+  const p = G.turn;
+  updateUI();
+  if (p === 0) {
+    info(G.phase === "discard" ? "Sende 15 taş var, birini at" : "Sıra sende: taş çek ya da soldakini al");
+    beep(660, .15, "sine", .1);
+  } else {
+    info(nameOf(p) + " düşünüyor...");
+    later(() => botPlay(p), 700 + Math.random() * 900);
+  }
+}
+function showIndicator(p) {
+  const has = G.hands[p].some(t => !t.fake && t.c === G.indicator.c && t.n === G.indicator.n);
+  if (!has || G.shown[p]) return false;
+  G.shown[p] = true;
+  for (let i = 0; i < 4; i++) if (i !== p) match.scores[i] -= 1;
+  p ? say(p, "Gösterge bende, birer puan yazın!") : info("Göstergeyi gösterdin, rakipler -1");
+  clink(); updateUI(); return true;
+}
+function doDraw(p, fromPile, done) {
+  const src = (p + 3) % 4;
+  if (!fromPile && !G.deck.length) return endRound(null);
+  const tile = fromPile ? G.discards[src].pop() : G.deck.pop();
+  G.busy = true; redraw(); updateUI(); clack();
+  people[p] && (people[p].reach = 1);
+  fly(tile, fromPile, fromPile ? pilePoint(src) : DECK_POINT, seatPoint(p), () => {
+    G.hands[p].push(tile); G.phase = "discard"; G.busy = false;
+    if (p === 0) {
+      let k = slots.indexOf(null, SLOTS / ROWS * (ROWS - 1)); if (k < 0) k = slots.indexOf(null);
+      slots[k] = tile; newest = tile.id; renderRack(); info("Bir taş at (ya da bitir)");
+    }
+    redraw(); updateUI(); done && done(tile);
+  });
+}
+function removeTile(p, tile) {
+  G.hands[p].splice(G.hands[p].indexOf(tile), 1);
+  if (p === 0) { slots[slots.indexOf(tile)] = null; selected = null; newest = null; renderRack(); }
+}
+function doDiscard(p, tile) {
+  removeTile(p, tile);
+  G.busy = true; G.turns++; redraw(); updateUI();
+  people[p] && (people[p].reach = 1);
+  fly(tile, true, seatPoint(p), pilePoint(p), () => {
+    G.discards[p].push(tile); G.busy = false; clack();
+    if (p && Math.random() < .2) say(p);
+    else if (!p && isWild(tile, G.okey)) say(1 + (Math.random() * 3 | 0), "Okeyi mi attın?! Vay be!");
+    G.turn = (p + 1) % 4; G.phase = "draw";
+    redraw(); startTurn();
+  });
+}
+function doFinish(p, tile, type) {
+  const okeyThrow = isWild(tile, G.okey);
+  removeTile(p, tile);
+  const pts = 2 * (type === "pairs" ? 2 : 1) * (okeyThrow ? 2 : 1);
+  G.over = true; redraw(); updateUI();
+  fly(tile, true, seatPoint(p), [0, 1.6, 2], () => endRound({ p, type, okeyThrow, pts }));
+}
+function endRound(win) {
+  G.over = true; updateUI();
+  const body = $("resBody"); body.innerHTML = "";
+  const line = html => body.insertAdjacentHTML("beforeend", "<p>" + html + "</p>");
+  if (win) {
+    for (let i = 0; i < 4; i++) if (i !== win.p) match.scores[i] -= win.pts;
+    $("resTitle").textContent = win.p === 0 ? "🎉 Okey! Bitirdin!" : nameOf(win.p) + " bitirdi!";
+    line((win.type === "pairs" ? "Çifte" : "Seri/per") + (win.okeyThrow ? " · okey atarak" : "") + " · rakiplere -" + win.pts);
+    const wrap = body.appendChild(Object.assign(document.createElement("div"), { className: "sets" }));
+    const a = arrange(G.hands[win.p], G.okey, win.type === "pairs");
+    a.groups.concat(a.rest.length ? [a.rest] : []).forEach(gr => {
+      const s = wrap.appendChild(Object.assign(document.createElement("div"), { className: "set" }));
+      gr.forEach(t => s.appendChild(tileEl(t)));
+    });
+    fanfare();
+    if (win.p) say(win.p, "Bitti! Çaylar kaybedenlerden!");
+  } else {
+    $("resTitle").textContent = "Taş bitti";
+    line("Bu el berabere. Taşlar yeniden karılıyor.");
+  }
+  const over = match.scores.some(s => s <= 0);
+  const esc = s => s.replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+  line([0, 1, 2, 3].map(i => esc(nameOf(i)) + ": <b>" + match.scores[i] + "</b>").join(" · "));
+  if (over) {
+    const best = Math.max(...match.scores);
+    line("<b>Oyun bitti! Kazanan: " + esc([0, 1, 2, 3].filter(i => match.scores[i] === best).map(nameOf).join(", ")) + "</b>");
+  }
+  $("nextBtn").textContent = over ? "Yeni Oyun" : "Sonraki El";
+  $("nextBtn").onclick = () => {
+    $("result").classList.add("hidden");
+    if (over) newMatch(); else { match.starter = (match.starter + 1) % 4; newRound(); }
+  };
+  later(() => $("result").classList.remove("hidden"), 600);
+  updateUI();
+}
+function botPlay(p) {
+  if (G.over) return;
+  if (G.turns < 4) showIndicator(p);
+  const act = () => {
+    if (G.over) return;
+    const fin = findFinish(G.hands[p], G.okey);
+    if (fin) return doFinish(p, fin.tile, fin.type);
+    doDiscard(p, chooseDiscard(G.hands[p], G.okey, level));
+  };
+  if (G.phase === "discard") return act();
+  const pile = G.discards[(p + 3) % 4], top = pile[pile.length - 1];
+  let take = false;
+  if (top) {
+    const now = handScore(G.hands[p], G.okey), plus = G.hands[p].concat(top);
+    const after = handScore(plus.filter(t => t !== chooseDiscard(plus, G.okey, 1)), G.okey);
+    take = after > now + (level ? 60 : 150) || !!findFinish(plus, G.okey);
+  }
+  doDraw(p, take, () => later(act, 600 + Math.random() * 700));
+}
+
+/* ================= ISTAKA ================= */
+let SLOTS = 32, ROWS = 2, slots = [], selected = null, newest = null, cell = { w: 30, h: 42 };
+const rack = $("rack");
+function tileEl(t) {
+  const d = document.createElement("div");
+  const wild = isWild(t, G.okey);
+  d.className = "tile " + (t.fake ? "" : "c" + t.c) + (wild ? " okey" : "");
+  d.innerHTML = t.fake ? '<span style="color:#7a2a8a">★</span><i>sahte</i>' : "<span>" + t.n + "</span><i>●</i>";
+  return d;
+}
+function slotXY(i) {
+  const cols = SLOTS / ROWS;
+  return [(i % cols) * cell.w, (i / cols | 0) * (cell.h + 14)];
+}
+function renderRack() {
+  rack.innerHTML = "";
+  for (let r = 0; r < ROWS; r++) {
+    const s = rack.appendChild(Object.assign(document.createElement("div"), { className: "shelf" }));
+    s.style.top = r * (cell.h + 14) + cell.h + "px";
+  }
+  slots.forEach((t, i) => {
+    if (!t) return;
+    const d = tileEl(t), [x, y] = slotXY(i);
+    Object.assign(d.style, { left: x + 1 + "px", top: y + "px", width: cell.w - 2 + "px", height: cell.h + "px", fontSize: Math.min(cell.w * .62, 24) + "px" });
+    if (selected === t.id) d.classList.add("sel");
+    if (newest === t.id) d.classList.add("new");
+    d.addEventListener("pointerdown", e => startDrag(e, t, d));
+    rack.appendChild(d);
+  });
+}
+let drag = null, lastTap = { id: -1, at: 0 };
+function startDrag(e, t, el) {
+  if (drag || !G || G.over) return;
+  e.preventDefault(); initAudio();
+  drag = { t, el, pid: e.pointerId, sx: e.clientX, sy: e.clientY, x: parseFloat(el.style.left), y: parseFloat(el.style.top), moved: false };
+}
+addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+  drag.moved = true; drag.el.classList.add("drag");
+  drag.el.style.left = drag.x + dx + "px"; drag.el.style.top = drag.y + dy + "px";
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  const from = slots.indexOf(d.t);
+  if (from < 0) return renderRack();
+  if (!d.moved) {
+    const now = performance.now();
+    if (lastTap.id === d.t.id && now - lastTap.at < 350) { selected = d.t.id; tryDiscard(); }
+    else selected = selected === d.t.id ? null : d.t.id;
+    lastTap = { id: d.t.id, at: now };
+  } else if (e.type !== "pointercancel") {
+    const panelTop = $("panel").getBoundingClientRect().top;
+    if (e.clientY < panelTop - 15) { selected = d.t.id; tryDiscard(); }
+    else {
+      const r = rack.getBoundingClientRect(), cols = SLOTS / ROWS;
+      const c = Math.max(0, Math.min(cols - 1, (e.clientX - r.left) / cell.w | 0));
+      const row = Math.max(0, Math.min(ROWS - 1, (e.clientY - r.top) / (cell.h + 14) | 0));
+      moveSlot(from, row * cols + c); clack();
+    }
+  }
+  renderRack(); updateUI();
+}
+addEventListener("pointerup", endDrag);
+addEventListener("pointercancel", endDrag);
+function moveSlot(from, to) {
+  if (from === to) return;
+  const t = slots[from]; slots[from] = null;
+  if (slots[to]) {                       // doluysa yanındakileri kaydır
+    let k = to; while (k < SLOTS && slots[k]) k++;
+    if (k < SLOTS) for (; k > to; k--) slots[k] = slots[k - 1];
+    else { k = to; while (slots[k]) k--; for (; k < to; k++) slots[k] = slots[k + 1]; }
+  }
+  slots[to] = t;
+}
+function sortRack(pairs) {
+  if (!G) return;
+  const a = arrange(G.hands[0], G.okey, pairs);
+  const groups = a.groups.concat(a.rest.length ? [a.rest] : []);
+  const cols = SLOTS / ROWS;
+  slots = new Array(SLOTS).fill(null);
+  let pos = 0, ok = true;
+  for (const g of groups) {
+    if (g !== a.rest && pos % cols + g.length > cols) pos += cols - pos % cols;
+    for (const t of g) { if (pos >= SLOTS) { ok = false; break; } slots[pos++] = t; }
+    pos++;
+  }
+  if (!ok) { slots = new Array(SLOTS).fill(null); groups.flat().forEach((t, i) => slots[i] = t); }
+  renderRack(); clack();
+}
+const myTurn = () => G && !G.over && !G.busy && G.turn === 0;
+const selTile = () => G && G.hands[0].find(t => t.id === selected);
+function tryDraw(fromPile) {
+  if (!myTurn() || G.phase !== "draw") return info("Şu an taş alamazsın");
+  if (fromPile && !G.discards[3].length) return;
+  doDraw(0, fromPile);
+}
+function tryDiscard() {
+  const t = selTile();
+  if (!myTurn() || G.phase !== "discard") return info("Önce sıranı bekle ve taş çek");
+  if (!t) return info("Atacağın taşa dokun");
+  doDiscard(0, t);
+}
+function tryFinish() {
+  if (!myTurn() || G.phase !== "discard") return;
+  let t = selTile(), type;
+  if (t) type = winType(G.hands[0].filter(x => x !== t), G.okey);
+  else { const f = findFinish(G.hands[0], G.okey); if (f) { t = f.tile; type = f.type; } }
+  if (!type) { say(1, "Yeğenim, o el bitmemiş daha!"); return info("Bu el henüz bitmiyor"); }
+  doFinish(0, t, type);
+}
+
+function updateUI() {
+  if (!G) return;
+  const mine = myTurn();
+  $("drawBtn").disabled = !(mine && G.phase === "draw");
+  $("drawBtn").textContent = "Yerden Çek (" + G.deck.length + ")";
+  $("takeBtn").disabled = !(mine && G.phase === "draw" && G.discards[3].length);
+  $("discardBtn").disabled = !(mine && G.phase === "discard" && selected !== null);
+  $("finishBtn").disabled = !(mine && G.phase === "discard");
+  const canShow = !G.over && !G.shown[0] && G.turns < 4 && G.turn === 0 && G.hands[0].some(t => !t.fake && t.c === G.indicator.c && t.n === G.indicator.n);
+  const btn = $("showBtn"), changed = btn.classList.contains("hidden") === canShow;
+  btn.classList.toggle("hidden", !canShow);
+  const box = $("scores"); box.innerHTML = "";
+  match.scores.forEach((s, i) => {
+    const row = box.appendChild(document.createElement("div"));
+    if (G.turn === i && !G.over) row.className = "on";
+    row.appendChild(document.createElement("span")).textContent = nameOf(i);
+    row.appendChild(document.createElement("b")).textContent = s;
+  });
+  if (changed) resize();
+}
+
+/* ================= EKRAN ================= */
+function resize() {
+  const W = innerWidth, H = innerHeight;
+  const narrow = W < 560 && H > W;
+  const rows = narrow ? 3 : 2, total = narrow ? 30 : 32, cols = total / rows;
+  const short = H < 520;
+  const w = Math.floor(Math.min((W - 12) / cols, short ? 32 : 46));
+  cell = { w, h: Math.round(Math.min(w * 1.4, short ? H * .13 : 62)) };
+  if (total !== SLOTS || rows !== ROWS) {
+    const tiles = slots.filter(Boolean);
+    SLOTS = total; ROWS = rows;
+    slots = new Array(SLOTS).fill(null); tiles.forEach((t, i) => slots[i] = t);
+  }
+  rack.style.width = cols * w + "px";
+  rack.style.height = rows * (cell.h + 14) - 4 + "px";
+  renderRack();
+  const ph = $("panel").offsetHeight, viewH = Math.max(120, H - ph);
+  renderer.setSize(W, viewH);
+  camera.aspect = W / viewH;
+  camera.fov = 45; camera.updateProjectionMatrix();
+  // tüm masa ve oyuncular sığacak kadar uzaklaş
+  const tanH = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+  const dist = Math.max(31, 13.2 / tanH + 6);
+  const tilt = camera.aspect < 1 ? .9 : .68;    // dik ekranda daha yukarıdan
+  camera.position.set(0, Math.sin(tilt) * dist, Math.cos(tilt) * dist);
+  camera.lookAt(0, .5, -.8);
+  scene.fog.near = dist + 10; scene.fog.far = dist + 50;
+  $("info").style.bottom = ph + 6 + "px";
+}
+addEventListener("resize", resize);
+
+// 3D masada desteye / soldaki taşa dokunma
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+canvas.addEventListener("pointerdown", e => {
+  initAudio();
+  if (!myTurn() || G.phase !== "draw") return;
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  scene.updateMatrixWorld(); ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects([deckHit, pileHit[3]].filter(Boolean))[0];
+  if (hit) tryDraw(hit.object.userData.pile === 3);
+});
+
+$("drawBtn").onclick = () => tryDraw(false);
+$("takeBtn").onclick = () => tryDraw(true);
+$("discardBtn").onclick = tryDiscard;
+$("finishBtn").onclick = tryFinish;
+$("runBtn").onclick = () => sortRack(false);
+$("pairBtn").onclick = () => sortRack(true);
+$("showBtn").onclick = () => showIndicator(0);
+$("soundBtn").onclick = () => { muted = !muted; $("soundBtn").textContent = muted ? "🔇" : "🔊"; };
+$("helpBtn").onclick = () => $("help").classList.remove("hidden");
+$("closeHelp").onclick = () => $("help").classList.add("hidden");
+$("teaBtn").onclick = () => {
+  initAudio(); teas.forEach(t => t.full = 1); clink();
+  say(1 + (Math.random() * 3 | 0), "Eline sağlık, çaylar tazelendi!");
+};
+$("startBtn").onclick = () => {
+  initAudio();
+  myName = $("nameIn").value.trim() || "Sen"; level = +$("levelIn").value;
+  $("menu").classList.add("hidden");
+  newMatch(); resize();
+};
+
+/* ================= ANİMASYON ================= */
+let last = performance.now(), nextSip = 6, nextChat = 12;
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000), time = now / 1000; last = now;
+  for (let i = flights.length - 1; i >= 0; i--) {
+    const f = flights[i]; f.t += dt / .45;
+    const k = Math.min(1, f.t), e = k * k * (3 - 2 * k);
+    f.m.position.lerpVectors(f.from, f.to, e); f.m.position.y += Math.sin(k * Math.PI) * 2.5;
+    if (k === 1) { flights.splice(i, 1); scene.remove(f.m); f.done && f.done(); }
+  }
+  nextSip -= dt; nextChat -= dt;
+  if (nextSip < 0) { nextSip = 5 + Math.random() * 6; people[1 + (Math.random() * 3 | 0)].drink = 1.8; }
+  if (nextChat < 0) { nextChat = 14 + Math.random() * 10; if (G && !G.over) say(1 + (Math.random() * 3 | 0)); }
+  for (let p = 1; p < 4; p++) {
+    const q = people[p];
+    q.g.position.y = Math.sin(time * 1.6 + p * 2) * .06;
+    // sırası gelene doğru bak
+    let want = Math.sin(time * .5 + p * 3) * .15;
+    if (G && !G.over) {
+      if (G.turn === p) want = Math.sin(time * 2) * .08;
+      else {
+        const a = Math.atan2(seatPos[G.turn][0] - seatPos[p][0], seatPos[G.turn][1] - seatPos[p][1]) - q.g.rotation.y;
+        want = Math.max(-.6, Math.min(.6, Math.atan2(Math.sin(a), Math.cos(a))));
+      }
+    }
+    q.head.rotation.y += (want - q.head.rotation.y) * Math.min(1, dt * 4);
+    q.head.rotation.x = G && G.turn === p ? .18 : 0;
+    q.talk = Math.max(0, q.talk - dt);
+    q.mouth.scale.y = q.talk ? 1 + Math.abs(Math.sin(time * 14)) * 2.6 : 1;
+    q.reach = Math.max(0, q.reach - dt * 1.8);
+    q.arms[1].rotation.x = -Math.sin(q.reach * Math.PI) * .35;
+    const tea = teas[p];
+    if (q.drink > 0) {
+      q.drink = Math.max(0, q.drink - dt);
+      const s = Math.sin((1 - q.drink / 1.8) * Math.PI);
+      q.arms[0].rotation.x = -s * .9;
+      // bardağı ağza götür
+      const home = [null, [6.4, -3.6], [-3.6, -6.4], [-6.4, 3.6]][p];
+      const mx = seatPos[p][0] * .84, mz = seatPos[p][1] * .84;
+      tea.g.position.set(home[0] + (mx - home[0]) * s, s * 2.1, home[1] + (mz - home[1]) * s);
+      if (!q.drink) { tea.full = Math.max(.15, (tea.full || 1) - .2); clink(); }
+    } else q.arms[0].rotation.x = 0;
+  }
+  teas.forEach(t => t.liquid.scale.y = t.full === undefined ? 1 : t.full);
+  renderer.render(scene, camera);
+  placeLabels();
+  requestAnimationFrame(loop);
+}
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
