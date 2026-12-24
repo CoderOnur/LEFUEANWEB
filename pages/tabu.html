@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1a4d">
+<title>Tabu - 1000 Kelime</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#1d1a4d;color:#fff;min-height:100vh;min-height:100dvh;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.scr{display:none;max-width:560px;margin:auto;min-height:100vh;min-height:100dvh;flex-direction:column;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.scr.on{display:flex}
+h1{font-size:56px;letter-spacing:10px;text-align:center;color:#ffd23f}
+h2{text-align:center;font-size:26px}
+.sub{text-align:center;opacity:.75}
+.box{background:#2c2870;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+input,select{font:inherit;font-size:17px;padding:10px;border-radius:10px;border:0;background:#fff;color:#111;min-width:0;width:100%;-webkit-user-select:text;user-select:text}
+select{width:130px}
+button{font:inherit;font-weight:800;font-size:19px;border:0;border-radius:14px;padding:16px;cursor:pointer;color:#fff;background:#5a52c7;touch-action:manipulation}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35}
+.go{background:#19a35b}.bad{background:#d93a4a}.mid{background:#e8930c}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips button{font-size:14px;padding:9px 12px;border-radius:30px;background:#484390;opacity:.5}
+.chips button.sel{opacity:1;background:#ffd23f;color:#222}
+.score{display:flex;gap:10px}
+.score div{flex:1;background:#2c2870;border-radius:14px;padding:10px;text-align:center;overflow-wrap:anywhere}
+.score div.act{outline:3px solid #ffd23f}
+.score b{display:block;font-size:34px}
+#play{height:100vh;height:100dvh;min-height:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#time{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums}
+#time.low{color:#ff6b6b}
+.bar{height:8px;background:#2c2870;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:#ffd23f}
+.card{flex:1;min-height:0;background:#fff;color:#1d1a4d;border-radius:22px;display:flex;flex-direction:column;overflow:auto;text-align:center}
+#word{background:#ffd23f;font-size:clamp(26px,8vw,42px);font-weight:900;padding:18px 8px}
+#ban{list-style:none;flex:1;display:flex;flex-direction:column;justify-content:space-evenly;font-size:clamp(19px,min(6vw,4vh),30px);font-weight:700;padding:6px}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.acts button{padding:22px 4px}
+.log{display:flex;flex-direction:column;gap:6px}
+.log .row{background:#2c2870;border-radius:10px;padding:8px 10px}
+.log button{font-size:14px;padding:8px 12px;min-width:88px}
+.icon{padding:10px 16px}
+@media (orientation:landscape) and (max-height:520px){
+ #play.on{display:grid;max-width:900px;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr}
+ #play .card{grid-column:1;grid-row:1/4}
+ #play .top,#play .bar,#play .acts{grid-column:2}
+ #play .acts{align-self:end}
+ #ban{font-size:clamp(15px,5.5vh,24px)}
+ #word{padding:8px;font-size:28px}
+}
+</style>
+</head>
+<body>
+
+<section class="scr on" id="menu">
+ <h1>TABU</h1>
+ <p class="sub"><span id="total"></span> kelime · Anlat, ama yasaklıları söyleme!</p>
+ <div class="box">
+  <input id="n0" value="Takım A" maxlength="18" aria-label="1. takım adı">
+  <input id="n1" value="Takım B" maxlength="18" aria-label="2. takım adı">
+  <label class="row">Süre <select id="dur"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
+  <label class="row">Pas hakkı <select id="pas"><option>0</option><option selected>3</option><option>5</option><option value="999">Sınırsız</option></select></label>
+  <label class="row">Tur (takım başı) <select id="rounds"><option>3</option><option selected>5</option><option>7</option><option>10</option></select></label>
+  <label class="row">Tabu cezası <select id="pen"><option value="1" selected>-1 puan</option><option value="2">-2 puan</option><option value="0">Ceza yok</option></select></label>
+  <label class="row">Ses <select id="snd"><option value="1">Açık</option><option value="0">Kapalı</option></select></label>
+ </div>
+ <div class="box"><div>Kategoriler</div><div class="chips" id="cats"></div></div>
+ <button class="go" id="start">OYUNA BAŞLA</button>
+</section>
+
+<section class="scr" id="ready">
+ <div class="score" id="sc1"></div>
+ <h2 id="who"></h2>
+ <p class="sub" id="turnInfo"></p>
+ <p class="sub">Telefonu anlatıcıya ver. Rakip takımdan biri ekrana bakıp yasaklı kelimeleri kontrol etsin.</p>
+ <button class="go" id="begin">HAZIRIM</button>
+ <button id="quit">Ana menü</button>
+</section>
+
+<section class="scr" id="play">
+ <div class="top"><button class="icon" id="pause" aria-label="Duraklat">❚❚</button><div id="time"></div><div id="live"></div></div>
+ <div class="bar"><i id="prog"></i></div>
+ <div class="card"><div id="word"></div><ul id="ban"></ul></div>
+ <div class="acts">
+  <button class="bad" id="bTabu">TABU</button>
+  <button class="mid" id="bPas"></button>
+  <button class="go" id="bOk">DOĞRU</button>
+ </div>
+</section>
+
+<section class="scr" id="paused">
+ <h2>Oyun duraklatıldı</h2>
+ <button class="go" id="resume">Devam et</button>
+ <button class="bad" id="abort">Oyunu bitir</button>
+</section>
+
+<section class="scr" id="summary">
+ <h2 id="sumTitle"></h2>
+ <p class="sub">Yanlış basıldıysa sonucu dokunarak değiştir.</p>
+ <div class="log" id="log"></div>
+ <button class="go" id="next">Devam</button>
+</section>
+
+<section class="scr" id="end">
+ <h2 id="winner"></h2>
+ <div class="score" id="sc2"></div>
+ <button class="go" id="again">Tekrar oyna</button>
+ <button id="home">Ana menü</button>
+</section>
+
+<script>
+const DATA=`
+#Yemek
+Mantı=hamur,yoğurt,kıyma,Kayseri,sarımsak
+Lahmacun=kıyma,hamur,fırın,limon,maydanoz
+Baklava=tatlı,şerbet,fıstık,Antep,yufka
+Menemen=yumurta,domates,biber,kahvaltı,soğan
+İskender=Bursa,döner,yoğurt,tereyağı,pide
+Çiğ Köfte=bulgur,acı,marul,yoğurmak,isot
+Sucuk=kahvaltı,yumurta,Kayseri,baharat,sosis
+Pastırma=Kayseri,çemen,et,kurutmak,koku
+Künefe=peynir,tatlı,Hatay,kadayıf,şerbet
+Sarma=yaprak,pirinç,asma,dolma,zeytinyağı
+Karnıyarık=patlıcan,kıyma,yemek,fırın,imambayıldı
+Mercimek Çorbası=limon,sarı,kaşık,lokanta,sıcak
+Simit=susam,halka,çay,sokak,fırın
+Poğaça=hamur,peynir,kahvaltı,pastane,börek
+Börek=yufka,peynir,kıyma,fırın,dilim
+Gözleme=sac,yufka,köy,ayran,peynir
+Kokoreç=bağırsak,kuzu,ekmek,kekik,sokak
+Midye Dolma=deniz,pirinç,limon,kabuk,sokak
+Tantuni=Mersin,dürüm,et,lavaş,acı
+Kumpir=patates,Ortaköy,fırın,tereyağı,malzeme
+Pizza=İtalyan,dilim,hamur,mozzarella,yuvarlak
+Hamburger=köfte,ekmek,patates,fast food,Amerika
+Suşi=Japon,balık,pirinç,çubuk,yosun
+Makarna=İtalyan,sos,haşlamak,spagetti,süzgeç
+Aşure=tatlı,Nuh,kazan,komşu,Muharrem
+Lokum=Türk,şeker,pudra,kahve,Afyon
+Helva=irmik,tahin,un,tatlı,kavurmak
+Sütlaç=süt,pirinç,tatlı,fırın,kase
+Dondurma=soğuk,yaz,külah,Maraş,erimek
+Turşu=salatalık,sirke,tuz,kavanoz,lahana
+Pekmez=üzüm,tahin,tatlı,kan,şurup
+Tahin=susam,pekmez,helva,ezme,kahvaltı
+Kaymak=süt,bal,manda,Afyon,kahvaltı
+Zeytinyağı=Ege,sıvı,salata,ağaç,sızma
+Peynir=süt,beyaz,kahvaltı,kaşar,fare
+Yoğurt=süt,maya,ayran,cacık,beyaz
+Cacık=yoğurt,salatalık,sarımsak,nane,soğuk
+Kısır=bulgur,salça,gün,maydanoz,yeşillik
+Humus=nohut,tahin,meze,ezme,Arap
+Haydari=meze,süzme,yoğurt,sarımsak,rakı
+Pilav=pirinç,bulgur,tereyağı,tane,kaşık
+Kuru Fasulye=pilav,bakliyat,salça,soğan,gaz
+Güveç=toprak,kap,fırın,sebze,et
+Kebap=et,şiş,Adana,mangal,Urfa
+Döner=et,dikey,dürüm,kesmek,ekmek
+Waffle=Belçika,çikolata,meyve,kare,hamur
+Krep=ince,Fransız,tava,akıtma,Nutella
+Omlet=yumurta,tava,kahvaltı,çırpmak,peynir
+Salata=yeşillik,marul,limon,domates,sos
+Reçel=meyve,şeker,kavanoz,kahvaltı,ekmek
+#İçecek ve Gıda
+Ayran=yoğurt,tuz,köpük,döner,beyaz
+Şalgam=Adana,turp,acı,mor,havuç
+Boza=kış,darı,leblebi,Vefa,mayalı
+Salep=kış,sıcak,tarçın,süt,orkide
+Türk Kahvesi=cezve,fincan,fal,telve,köpük
+Çay=demlik,bardak,Rize,şeker,sıcak
+Limonata=limon,soğuk,yaz,şeker,sıkmak
+Meyve Suyu=vişne,şeftali,sıkmak,kutu,içecek
+Maden Suyu=soda,gazlı,mineral,hazım,şişe
+Kola=gazlı,Coca,Pepsi,siyah,kafein
+Komposto=hoşaf,meyve,şeker,kaynatmak,pilav
+Bal=arı,petek,tatlı,kavanoz,kahvaltı
+Tereyağı=süt,sarı,ekmek,sürmek,margarin
+Ketçap=domates,mayonez,kırmızı,patates,sos
+Mayonez=yumurta,beyaz,ketçap,sos,yağ
+Hardal=sarı,sos,acı,sosis,tohum
+Sirke=ekşi,turşu,elma,üzüm,salata
+Sumak=ekşi,baharat,soğan,kebap,mor
+Kekik=baharat,dağ,koku,et,ot
+Nane=yeşil,ferah,sakız,ot,koku
+Safran=pahalı,baharat,sarı,çiçek,Safranbolu
+Tarçın=baharat,kabuk,salep,kahverengi,sütlaç
+Zencefil=kök,baharat,acı,soğuk algınlığı,Çin
+Sarımsak=koku,diş,vampir,ezmek,soğan
+Patlıcan=mor,sebze,kızartma,musakka,közlemek
+Karpuz=yaz,kırmızı,çekirdek,Diyarbakır,dilim
+Kavun=yaz,sarı,Kırkağaç,dilim,karpuz
+Çilek=kırmızı,meyve,bahar,reçel,pasta
+Muz=sarı,Anamur,maymun,kabuk,meyve
+Ananas=tropik,dikenli,meyve,sarı,dilim
+Nar=tane,kırmızı,ekşi,kabuk,sonbahar
+İncir=Aydın,süt,çekirdek,kuru,meyve
+Kayısı=Malatya,turuncu,kuru,çekirdek,meyve
+Fındık=Giresun,Ordu,kabuk,çikolata,kuruyemiş
+Antep Fıstığı=yeşil,baklava,kuruyemiş,kabuk,Gaziantep
+Ceviz=kabuk,beyin,ağaç,kırmak,kuruyemiş
+Leblebi=Çorum,nohut,kuruyemiş,sarı,boza
+Kestane=kebap,kış,Bursa,şeker,soba
+Ay Çekirdeği=çitlemek,kabuk,kuruyemiş,stadyum,tuz
+Patlamış Mısır=sinema,tencere,film,tane,tuz
+Çikolata=kakao,tatlı,bitter,sütlü,kahverengi
+Bisküvi=çay,paket,gevrek,kurabiye,batırmak
+Sakız=çiğnemek,balon,nane,yapışmak,Damla
+Pamuk Şeker=lunapark,pembe,çubuk,çocuk,yumuşak
+Pasta=doğum günü,mum,krema,dilim,kutlama
+Kurabiye=un,fırın,çay,tatlı,şekil
+Ekmek=fırın,un,somun,dilim,maya
+Bazlama=ekmek,sac,köy,yuvarlak,hamur
+Tarhana=çorba,kurutmak,köy,yoğurt,kış
+Erişte=makarna,kesmek,köy,hamur,kurutmak
+#Hayvanlar
+Aslan=kral,orman,yele,kükremek,Afrika
+Kaplan=çizgili,yırtıcı,kedi,turuncu,Asya
+Fil=hortum,büyük,fildişi,kulak,Afrika
+Zürafa=boyun,uzun,benek,Afrika,yaprak
+Zebra=çizgi,siyah,beyaz,at,Afrika
+Maymun=muz,ağaç,goril,taklit,kuyruk
+Kanguru=kese,zıplamak,Avustralya,yavru,boks
+Panda=Çin,bambu,siyah,beyaz,ayı
+Penguen=kutup,buz,kuş,yüzmek,paytak
+Kutup Ayısı=beyaz,buz,Arktik,büyük,kar
+Deve=hörgüç,çöl,güreş,kervan,susuz
+Yunus=deniz,zeki,memeli,gösteri,balık
+Balina=büyük,okyanus,memeli,mavi,fışkırtmak
+Köpek Balığı=diş,yüzgeç,tehlikeli,deniz,Jaws
+Ahtapot=kol,sekiz,mürekkep,deniz,vantuz
+Denizanası=şeffaf,sokmak,yakmak,deniz,yumuşak
+Yengeç=kıskaç,yan yan,burç,deniz,kabuk
+Kaplumbağa=yavaş,kabuk,tavşan,yumurta,Caretta
+Timsah=diş,Nil,sürüngen,çanta,gözyaşı
+Yılan=zehir,sürünmek,tıslamak,kobra,deri
+Kertenkele=kuyruk,sürüngen,duvar,güneş,kopmak
+Bukalemun=renk,değiştirmek,dil,göz,sürüngen
+Kurbağa=zıplamak,vıraklamak,göl,yeşil,prens
+Kartal=yırtıcı,Beşiktaş,kanat,pençe,yüksek
+Baykuş=gece,bilge,göz,uğursuz,kuş
+Papağan=konuşmak,renkli,kuş,taklit,kafes
+Flamingo=pembe,tek ayak,kuş,uzun,bacak
+Leylek=göç,bebek,baca,yuva,gaga
+Devekuşu=büyük,yumurta,koşmak,kum,uçamamak
+Tavus Kuşu=kuyruk,renkli,tüy,gösteriş,yelpaze
+Güvercin=barış,posta,meydan,yem,takla
+Karga=siyah,peynir,tilki,zeki,gak
+Ağaçkakan=gaga,delik,gövde,vurmak,kuş
+Yarasa=gece,mağara,kanat,vampir,ters
+Sincap=fındık,ağaç,kuyruk,palamut,kemirgen
+Kirpi=diken,top,yumak,iğne,hayvan
+Köstebek=toprak,kazmak,kör,tümsek,tünel
+Kunduz=baraj,diş,ağaç,kemirmek,nehir
+Tilki=kurnaz,kızıl,kuyruk,tavuk,kürk
+Kurt=ulumak,sürü,dolunay,köpek,bozkurt
+Ayı=bal,kış uykusu,orman,pençe,armut
+Geyik=boynuz,orman,Noel,ceylan,av
+Eşek=anırmak,inat,semer,sıpa,at
+Keçi=inat,sakal,süt,meleme,dağ
+Koyun=yün,kuzu,sürü,meleme,çoban
+Kedi=miyav,tırmık,fare,mama,Van
+Kangal=Sivas,köpek,çoban,büyük,bekçi
+Arı=bal,petek,sokmak,kovan,vızıltı
+Karınca=küçük,yuva,çalışkan,sürü,ağustos böceği
+Kelebek=kanat,tırtıl,renkli,koza,ömür
+Örümcek=ağ,sekiz,bacak,korku,sinek
+Sivrisinek=ısırmak,kan,yaz,kaşıntı,vızıltı
+Uğur Böceği=kırmızı,benek,şans,uçmak,küçük
+Ateş Böceği=ışık,gece,parlamak,yaz,uçmak
+Akrep=zehir,kuyruk,burç,çöl,sokmak
+Salyangoz=kabuk,yavaş,yağmur,sümük,boynuz
+#Eşyalar
+Pense=alet,tel,kesmek,tutmak,kerpeten
+Çekiç=çivi,vurmak,usta,balyoz,tahta
+Tornavida=vida,sıkmak,yıldız,düz,tamir
+Testere=kesmek,tahta,diş,marangoz,odun
+Matkap=delik,delmek,duvar,uç,elektrikli
+İngiliz Anahtarı=somun,sıkmak,tamir,alet,cıvata
+Kerpeten=çivi,sökmek,pense,alet,diş
+Metre=ölçmek,şerit,santim,uzunluk,cetvel
+Merdiven=basamak,çıkmak,inmek,kat,tırmanmak
+El Feneri=ışık,pil,karanlık,yakmak,elektrik kesintisi
+Makas=kesmek,kağıt,kumaş,berber,taş
+Zımba=tel,kağıt,delmek,ofis,tutturmak
+Ataş=kağıt,tutturmak,metal,ofis,zımba
+Silgi=silmek,kurşun kalem,yanlış,okul,lastik
+Cetvel=çizmek,ölçmek,düz,santim,okul
+Pergel=daire,çizmek,geometri,sivri,matematik
+Kalemtıraş=açmak,uç,kurşun,talaş,okul
+Mum=ışık,fitil,erimek,yakmak,doğum günü
+Kibrit=yakmak,ateş,çöp,kutu,çakmak
+Çakmak=ateş,sigara,gaz,yakmak,kibrit
+Şemsiye=yağmur,ıslanmak,açmak,güneş,sap
+Cüzdan=para,kart,cep,deri,kimlik
+Anahtar=kapı,kilit,açmak,çilingir,anahtarlık
+Asma Kilit=anahtar,kapatmak,güvenlik,şifre,kapı
+Gözlük=cam,görmek,numara,çerçeve,miyop
+Kol Saati=zaman,bilek,kadran,akrep,yelkovan
+Ayna=yansıma,bakmak,cam,görüntü,kırılmak
+Tarak=saç,taramak,diş,berber,fırça
+Diş Fırçası=macun,ağız,temizlik,sabah,kıl
+Havlu=kurulamak,banyo,plaj,pamuk,ıslak
+Sabun=köpük,yıkamak,el,banyo,kalıp
+Şampuan=saç,köpük,banyo,yıkamak,kepek
+Jilet=tıraş,keskin,sakal,berber,kesmek
+Tırnak Makası=kesmek,el,ayak,manikür,uzun
+Ütü=buhar,kırışık,sıcak,gömlek,masa
+Elektrikli Süpürge=toz,çekmek,halı,temizlik,hortum
+Çamaşır Makinesi=deterjan,yıkamak,sıkmak,kirli,tambur
+Bulaşık Makinesi=tabak,yıkamak,tablet,mutfak,deterjan
+Buzdolabı=soğuk,yiyecek,mutfak,dondurucu,saklamak
+Fırın=pişirmek,börek,ısı,ekmek,tepsi
+Mikrodalga=ısıtmak,fırın,dalga,dakika,mutfak
+Tost Makinesi=ekmek,kaşar,sucuk,ızgara,kahvaltı
+Blender=karıştırmak,püre,meyve,bıçak,smoothie
+Çaydanlık=demlik,su,kaynamak,ocak,çay
+Cezve=Türk kahvesi,köpük,ocak,sap,bakır
+Tava=kızartmak,yağ,sap,yumurta,teflon
+Düdüklü Tencere=buhar,basınç,pişirmek,ses,patlamak
+Kevgir=süzmek,delik,makarna,süzgeç,mutfak
+Rende=peynir,havuç,küçültmek,delik,mutfak
+Merdane=hamur,açmak,oklava,yuvarlak,ağaç
+Havan=ezmek,tokmak,sarımsak,dövmek,taş
+Termos=sıcak,çay,saklamak,piknik,şişe
+Mangal=kömür,et,piknik,ateş,duman
+Semaver=çay,kaynatmak,kömür,piknik,Rus
+Halı=yer,dokuma,desen,kilim,sermek
+Kilim=halı,dokuma,desen,yer,köy
+Perde=pencere,kapatmak,güneş,tül,korniş
+Yastık=baş,uyku,yumuşak,yatak,kılıf
+Yorgan=örtmek,uyku,sıcak,yatak,pamuk
+Beşik=bebek,sallamak,uyku,ninni,yatak
+Koltuk=oturmak,salon,kanepe,rahat,döşeme
+Avize=tavan,ışık,lamba,salon,kristal
+Saksı=çiçek,toprak,bitki,balkon,sulamak
+Vazo=çiçek,cam,su,süs,kırmak
+Kumbara=para,biriktirmek,bozuk,çocuk,delik
+Terazi=tartmak,kilo,burç,denge,kefe
+Büyüteç=mercek,büyütmek,dedektif,küçük,cam
+Dürbün=uzak,görmek,mercek,izlemek,kuş
+Pusula=yön,kuzey,iğne,mıknatıs,harita
+Mıknatıs=çekmek,metal,demir,kutup,buzdolabı
+Can Yeleği=deniz,boğulmak,gemi,turuncu,yüzmek
+Paraşüt=atlamak,uçak,gökyüzü,açılmak,yamaç
+Uyku Tulumu=kamp,fermuar,yatmak,çadır,sıcak
+Çadır=kamp,kurmak,kazık,doğa,uyumak
+Hamak=sallanmak,ağaç,asmak,uyumak,ağ
+Olta=balık,yem,misina,iğne,tutmak
+Kazma=toprak,kazmak,kürek,madenci,alet
+Kürek=kazmak,sandal,toprak,kar,sap
+Tırpan=ot,biçmek,orak,tarla,Azrail
+Orak=biçmek,buğday,hilal,tarla,çekiç
+Balta=odun,kesmek,ağaç,keskin,sap
+#Teknoloji
+Cep Telefonu=aramak,akıllı,ekran,mesaj,şarj
+Bilgisayar=klavye,ekran,fare,internet,laptop
+Klavye=tuş,yazmak,harf,bilgisayar,piyano
+Yazıcı=kağıt,çıktı,mürekkep,toner,basmak
+Tarayıcı=internet,Chrome,belge,taramak,site
+Kulaklık=müzik,dinlemek,kulak,kablosuz,ses
+Hoparlör=ses,müzik,bas,yüksek,dinlemek
+Mikrofon=ses,konuşmak,şarkı,sahne,kayıt
+Televizyon=kanal,kumanda,ekran,izlemek,dizi
+Kumanda=televizyon,tuş,kanal,pil,uzaktan
+Radyo=frekans,dinlemek,kanal,anten,müzik
+Fotoğraf Makinesi=çekmek,flaş,lens,poz,resim
+Drone=havadan,uçmak,kamera,pervane,kumanda
+Robot=makine,yapay,metal,programlamak,insansı
+Uydu=uzay,yörünge,sinyal,anten,Ay
+Teleskop=yıldız,gezegen,bakmak,uzay,mercek
+Mikroskop=küçük,hücre,mercek,laboratuvar,mikrop
+Termometre=sıcaklık,ateş,derece,cıva,ölçmek
+Hesap Makinesi=toplama,matematik,rakam,çarpma,tuş
+Şarj Aleti=pil,priz,kablo,telefon,dolmak
+Priz=elektrik,fiş,duvar,takmak,çarpılmak
+Ampul=ışık,lamba,Edison,elektrik,patlamak
+Güneş Paneli=enerji,elektrik,çatı,ışık,yenilenebilir
+Jeneratör=elektrik,kesinti,mazot,üretmek,motor
+Wi-Fi=internet,kablosuz,şifre,modem,çekmek
+Modem=internet,kablo,ışık,kapatmak,Wi-Fi
+USB Bellek=dosya,taşımak,takmak,flash,veri
+Karekod=okutmak,kare,telefon,menü,barkod
+Şifre=parola,gizli,girmek,unutmak,güvenlik
+E-posta=mail,göndermek,adres,gelen kutusu,internet
+Sosyal Medya=Instagram,paylaşmak,takipçi,beğeni,internet
+Yapay Zeka=robot,bilgisayar,öğrenmek,algoritma,sohbet
+Video Oyunu=konsol,joystick,bilgisayar,oynamak,level
+Hacker=bilgisayar,şifre,çalmak,siber,sızmak
+Antivirüs=program,virüs,bilgisayar,korumak,taramak
+Bluetooth=kablosuz,eşleştirmek,kulaklık,bağlanmak,mavi
+GPS=konum,navigasyon,uydu,harita,yol
+Yürüyen Merdiven=AVM,basamak,çıkmak,metro,asansör
+Asansör=kat,çıkmak,inmek,düğme,bina
+Klima=soğutmak,serin,yaz,sıcak,kumanda
+Vantilatör=pervane,serin,rüzgar,yaz,dönmek
+Kalorifer=ısınmak,petek,kombi,doğalgaz,kış
+Soba=odun,kömür,boru,ısınmak,kestane
+Kombi=doğalgaz,sıcak su,petek,ısınmak,fatura
+#Meslekler
+Doktor=hasta,hastane,muayene,reçete,tedavi
+Hemşire=iğne,hastane,beyaz,doktor,serum
+Diş Hekimi=ağız,dolgu,çekmek,çürük,muayene
+Eczacı=ilaç,reçete,nöbetçi,kalfa,satmak
+Veteriner=hayvan,aşı,tedavi,kedi,köpek
+Öğretmen=okul,ders,öğrenci,sınıf,anlatmak
+Avukat=dava,mahkeme,savunmak,hukuk,baro
+Hakim=mahkeme,karar,tokmak,dava,adalet
+Polis=karakol,suçlu,devriye,kelepçe,güvenlik
+İtfaiyeci=yangın,söndürmek,hortum,kurtarmak,kırmızı
+Asker=ordu,nöbet,üniforma,vatan,kışla
+Pilot=uçak,uçurmak,kokpit,havayolu,kaptan
+Hostes=uçak,ikram,yolcu,kemer,servis
+Kaptan=gemi,dümen,deniz,takım,pazubant
+Şoför=araba,direksiyon,sürmek,ehliyet,yolcu
+Aşçı=yemek,mutfak,pişirmek,şef,kep
+Garson=servis,restoran,bahşiş,tepsi,sipariş
+Berber=saç,sakal,tıraş,makas,erkek
+Kuaför=saç,fön,boya,kesmek,salon
+Terzi=dikiş,iğne,iplik,kumaş,makas
+Marangoz=ahşap,testere,mobilya,çivi,atölye
+Çilingir=anahtar,kilit,kapı,açmak,usta
+Tesisatçı=su,boru,musluk,tamir,tıkanmak
+Elektrikçi=kablo,priz,arıza,akım,tamir
+Boyacı=duvar,fırça,renk,badana,rulo
+Kasap=et,satır,kıyma,bıçak,kurban
+Manav=meyve,sebze,tezgah,satmak,dükkan
+Bakkal=mahalle,dükkan,veresiye,market,ekmek
+Fırıncı=ekmek,hamur,sabah,un,pide
+Postacı=mektup,kargo,zil,dağıtmak,PTT
+Çiftçi=tarla,ekmek,traktör,hasat,köylü
+Çoban=koyun,kaval,sürü,otlatmak,köpek
+Balıkçı=deniz,ağ,tekne,olta,tutmak
+Madenci=kömür,yer altı,baret,ocak,kazmak
+Astronot=uzay,roket,Ay,yerçekimi,NASA
+Arkeolog=kazı,tarih,eser,antik,müze
+Mimar=bina,çizim,proje,tasarım,inşaat
+Mühendis=teknik,proje,fakülte,makine,inşaat
+Muhasebeci=hesap,vergi,defter,fatura,maliye
+Gazeteci=haber,röportaj,basın,yazmak,muhabir
+Spiker=haber,sunmak,televizyon,radyo,ses
+Ressam=tablo,fırça,boya,çizmek,tuval
+Heykeltıraş=heykel,yontmak,mermer,sanat,çamur
+Yazar=kitap,roman,yazmak,kalem,eser
+Şair=şiir,dize,yazmak,kafiye,mısra
+Fotoğrafçı=çekmek,kamera,poz,stüdyo,resim
+Dalgıç=su altı,tüp,deniz,palet,dalmak
+Cankurtaran=plaj,havuz,boğulmak,kurtarmak,yüzmek
+Dedektif=ipucu,suç,araştırmak,Sherlock,gizem
+Sihirbaz=numara,şapka,tavşan,illüzyon,değnek
+Palyaço=sirk,güldürmek,kırmızı burun,makyaj,balon
+#Mekanlar
+Havalimanı=uçak,bilet,pist,bavul,uçuş
+Tren Garı=ray,peron,vagon,bilet,istasyon
+Otogar=otobüs,yazıhane,peron,bilet,yolculuk
+Liman=gemi,deniz,yük,iskele,yanaşmak
+Metro=yer altı,tren,durak,tünel,raylı
+Hastane=doktor,hasta,ameliyat,acil,hemşire
+Eczane=ilaç,nöbetçi,reçete,eczacı,satmak
+Okul=öğrenci,öğretmen,ders,sınıf,zil
+Üniversite=fakülte,diploma,öğrenci,kampüs,lisans
+Kütüphane=kitap,sessiz,okumak,raf,ödünç
+Müze=eser,tarih,sergi,gezmek,antika
+Sinema=film,perde,bilet,mısır,salon
+Tiyatro=oyun,sahne,perde,oyuncu,alkış
+Stadyum=maç,tribün,futbol,seyirci,saha
+Hayvanat Bahçesi=kafes,aslan,gezmek,bakıcı,hayvan
+Akvaryum=balık,su,cam,yosun,yem
+Lunapark=dönme dolap,atlıkarınca,eğlence,çarpışan araba,bilet
+Sirk=palyaço,çadır,akrobat,gösteri,aslan
+Saray=padişah,kral,Topkapı,taht,görkemli
+Kale=sur,burç,savunmak,hendek,futbol
+Cami=namaz,minare,imam,ezan,halı
+Kilise=çan,papaz,pazar,Hristiyan,haç
+Piramit=Mısır,firavun,üçgen,mumya,çöl
+Fener Kulesi=ışık,deniz,gemi,kıyı,yol göstermek
+Köprü=nehir,Boğaz,geçmek,asma,iki yaka
+Tünel=dağ,karanlık,geçmek,delmek,yer altı
+Baraj=su,elektrik,nehir,set,gölet
+Fabrika=üretim,işçi,baca,makine,sanayi
+Çiftlik=hayvan,tarım,köy,inek,ahır
+Ahır=at,inek,saman,hayvan,çiftlik
+Sera=sebze,naylon,sıcak,yetiştirmek,cam
+Değirmen=un,buğday,rüzgar,öğütmek,taş
+Pazar Yeri=tezgah,sebze,esnaf,bağırmak,poşet
+Süpermarket=alışveriş,kasa,reyon,sepet,market
+Alışveriş Merkezi=mağaza,AVM,yürüyen merdiven,otopark,vitrin
+Kuyumcu=altın,yüzük,bilezik,gram,takı
+Banka=para,kredi,hesap,ATM,şube
+Postane=mektup,pul,kargo,PTT,zarf
+Karakol=polis,ifade,nezaret,şikayet,merkez
+Mahkeme=hakim,dava,avukat,sanık,karar
+Belediye=başkan,çöp,hizmet,ruhsat,meclis
+Hamam=kese,sıcak,tellak,peştemal,köpük
+Kahvehane=okey,çay,tavla,erkek,mahalle
+Lokanta=yemek,garson,masa,menü,restoran
+Pastane=pasta,tatlı,poğaça,dondurma,vitrin
+Otel=oda,tatil,resepsiyon,yıldız,konaklamak
+Plaj=deniz,kum,güneş,şezlong,yaz
+Havuz=yüzmek,klor,su,mayo,kulaç
+Spor Salonu=ağırlık,koşu bandı,kas,antrenman,üyelik
+Gözlemevi=yıldız,teleskop,gökyüzü,astronomi,kubbe
+Laboratuvar=deney,tüp,bilim,mikroskop,tahlil
+Ameliyathane=cerrah,narkoz,hastane,neşter,operasyon
+Otopark=araba,park,ücret,vale,kat
+Benzin İstasyonu=mazot,pompa,araba,depo,akaryakıt
+Mezarlık=ölü,taş,servi,gömmek,fatiha
+Park=bank,ağaç,salıncak,çocuk,yeşil
+#Coğrafya ve Doğa
+Yanardağ=lav,patlamak,krater,magma,kül
+Şelale=su,düşmek,yüksek,Manavgat,akmak
+Mağara=karanlık,sarkıt,yarasa,kaya,oyuk
+Çöl=kum,sıcak,deve,susuzluk,Sahra
+Vaha=çöl,su,palmiye,serap,yeşil
+Orman=ağaç,yeşil,yangın,hayvan,oksijen
+Ada=deniz,kara,çevrili,Büyükada,ıssız
+Yarımada=üç taraf,deniz,kara,Anadolu,coğrafya
+Vadi=dağ,arası,ırmak,derin,Ihlara
+Kanyon=derin,kaya,vadi,Grand,uçurum
+Buzul=buz,kutup,erimek,soğuk,küresel ısınma
+Okyanus=deniz,büyük,Atlas,Büyük,su
+Göl=su,tatlı,Van,kayık,kıyı
+Nehir=akmak,su,köprü,ırmak,Kızılırmak
+Deprem=sarsıntı,fay,enkaz,büyüklük,yer
+Sel=su,yağmur,taşmak,baskın,afet
+Çığ=kar,dağ,düşmek,yuvarlanmak,kayak
+Kasırga=rüzgar,fırtına,dönmek,hortum,şiddetli
+Gökkuşağı=renk,yağmur,yedi,güneş,kemer
+Şimşek=ışık,yıldırım,gök gürültüsü,çakmak,yağmur
+Sis=görmek,puslu,hava,bulut,duman
+Dolu=yağmur,buz,tane,hasar,boş
+Kar Tanesi=beyaz,kış,soğuk,yağmak,kristal
+Güneş=sıcak,sarı,ışık,doğmak,yıldız
+Dolunay=ay,yuvarlak,gece,kurt,parlak
+Güneş Tutulması=ay,karanlık,gözlük,önüne geçmek,gökyüzü
+Meteor=gök taşı,uzay,düşmek,krater,dinozor
+Kuyruklu Yıldız=Halley,uzay,iz,gökyüzü,geçmek
+Kara Delik=uzay,çekim,ışık,yutmak,yıldız
+Samanyolu=galaksi,yıldız,uzay,gece,gezegen
+Mars=kızıl,gezegen,uzay,Elon,savaş
+Satürn=halka,gezegen,uzay,büyük,Jüpiter
+Kutup Yıldızı=kuzey,yön,parlak,gece,gökyüzü
+Ekvator=çizgi,sıcak,dünya,orta,enlem
+Serap=çöl,görmek,hayal,su,yanılmak
+Kaplıca=sıcak su,termal,şifa,banyo,Yalova
+#Türkiye ve Dünya
+İstanbul=Boğaz,köprü,metropol,Marmara,trafik
+Ankara=başkent,Anıtkabir,keçi,memur,Kızılay
+İzmir=Ege,Saat Kulesi,boyoz,Kordon,gevrek
+Antalya=turizm,deniz,Akdeniz,tatil,portakal
+Trabzon=Karadeniz,hamsi,Sümela,bordo mavi,Uzungöl
+Kapadokya=peri bacası,balon,Nevşehir,kaya,Göreme
+Pamukkale=travertin,Denizli,beyaz,termal,kireç
+Efes=antik,İzmir,Celsus,kütüphane,Selçuk
+Nemrut Dağı=heykel,Adıyaman,gün doğumu,kafa,Kommagene
+Göbeklitepe=Şanlıurfa,tarih,taş,tapınak,eski
+Ayasofya=Sultanahmet,kubbe,Bizans,cami,kilise
+Galata Kulesi=Beyoğlu,Hezarfen,manzara,İstanbul,Ceneviz
+Kız Kulesi=Üsküdar,deniz,Boğaz,efsane,yılan
+Anıtkabir=Atatürk,Ankara,mozole,ziyaret,aslanlı yol
+Kapalıçarşı=alışveriş,İstanbul,kuyumcu,tarihi,turist
+Eyfel Kulesi=Paris,Fransa,demir,yüksek,simge
+Çin Seddi=duvar,uzun,Asya,Moğol,sınır
+Tac Mahal=Hindistan,beyaz,mezar,aşk,mermer
+Kolezyum=Roma,gladyatör,İtalya,arena,antik
+Pisa Kulesi=eğik,İtalya,yamuk,devrilmek,Galileo
+Özgürlük Heykeli=New York,meşale,Amerika,Fransa,taç
+Big Ben=Londra,saat,kule,İngiltere,çan
+Venedik=kanal,gondol,İtalya,su,karnaval
+Amazon=orman,nehir,Brezilya,yağmur,alışveriş
+Everest=dağ,yüksek,zirve,Himalaya,tırmanmak
+Niagara=şelale,Kanada,Amerika,su,büyük
+Japonya=Tokyo,samuray,suşi,anime,Uzak Doğu
+Mısır=piramit,Nil,firavun,Kahire,koçanı
+Brezilya=samba,futbol,Rio,karnaval,kahve
+Hollanda=lale,yel değirmeni,Amsterdam,bisiklet,portakal
+İsviçre=saat,çikolata,Alp,banka,tarafsız
+Rusya=Moskova,soğuk,matruşka,büyük,Kremlin
+Kanada=akçaağaç,soğuk,Toronto,yaprak,Ottawa
+Avustralya=kanguru,Sidney,kıta,koala,okyanus
+Hindistan=Ganj,baharat,inek,Bollywood,Delhi
+İspanya=flamenko,boğa,Madrid,Barselona,paella
+Yunanistan=komşu,Atina,adalar,sirtaki,Ege
+#Spor ve Oyun
+Futbol=top,gol,kale,hakem,saha
+Basketbol=pota,top,smaç,NBA,üçlük
+Voleybol=file,smaç,top,servis,set
+Tenis=raket,kort,top,servis,Wimbledon
+Masa Tenisi=pinpon,raket,file,küçük,top
+Badminton=raket,tüy,top,file,kort
+Yüzme=havuz,kulaç,su,mayo,kelebek
+Güreş=minder,yağlı,Kırkpınar,pehlivan,tuş
+Boks=yumruk,ring,eldiven,nakavt,raunt
+Okçuluk=ok,yay,hedef,nişan,atmak
+Eskrim=kılıç,maske,düello,beyaz,dokunmak
+Halter=ağırlık,kaldırmak,Naim,disk,bar
+Jimnastik=esneklik,takla,minder,barfiks,denge
+Maraton=koşu,uzun,kilometre,yarış,dayanıklılık
+Kayak=kar,baton,pist,dağ,kaymak
+Buz Pateni=kaymak,pist,dans,bıçak,soğuk
+Sörf=dalga,tahta,deniz,rüzgar,denge
+Rafting=bot,nehir,kürek,akıntı,kask
+Dağcılık=zirve,tırmanmak,ip,kazma,kamp
+Bisiklet=pedal,tekerlek,sürmek,zincir,gidon
+Kaykay=tahta,tekerlek,kaymak,genç,park
+Bowling=lobut,top,devirmek,pist,strike
+Bilardo=ıstaka,top,masa,delik,tebeşir
+Dart=ok,hedef,atmak,tahta,puan
+Satranç=şah,mat,piyon,vezir,tahta
+Tavla=zar,pul,şeş beş,mars,kapı
+Okey=taş,ıstaka,dört,gösterge,per
+Domino=taş,nokta,dizmek,devirmek,sayı
+Yapboz=parça,birleştirmek,resim,puzzle,sabır
+Saklambaç=saklanmak,ebe,saymak,sobe,çocuk
+Körebe=göz,bağlamak,yakalamak,ebe,oyun
+Seksek=taş,zıplamak,çizgi,tek ayak,çocuk
+Misket=bilye,cam,yuvarlak,çocuk,oynamak
+Uçurtma=rüzgar,ip,gökyüzü,uçurmak,kuyruk
+Topaç=dönmek,ip,çevirmek,tahta,oyuncak
+Halat Çekme=ip,takım,güç,asılmak,yarışma
+Penaltı=futbol,on bir,kaleci,gol,vuruş
+Ofsayt=futbol,çizgi,hakem,savunma,bayrak
+Hakem=düdük,maç,kart,karar,yönetmek
+Olimpiyat=madalya,halka,meşale,dört yıl,sporcu
+Madalya=altın,gümüş,bronz,boyun,birinci
+Kupa=şampiyon,kaldırmak,kazanmak,final,bardak
+Taraftar=tribün,takım,tezahürat,atkı,maç
+#Sanat ve Müzik
+Gitar=tel,çalmak,akor,pena,müzik
+Bağlama=saz,tel,türkü,tezene,Aşık Veysel
+Keman=yay,tel,omuz,müzik,ince
+Piyano=tuş,siyah,beyaz,çalmak,kuyruklu
+Davul=tokmak,zurna,ses,düğün,ritim
+Zurna=davul,üflemek,düğün,halay,ses
+Darbuka=ritim,vurmak,roman,parmak,müzik
+Flüt=üflemek,delik,okul,nefes,müzik
+Ney=üflemek,kamış,tasavvuf,Mevlana,neyzen
+Kemençe=Karadeniz,horon,yay,tel,Trabzon
+Akordeon=körük,tuş,müzik,çekmek,Fransız
+Mızıka=ağız,üflemek,küçük,armonika,müzik
+Orkestra=şef,çalgı,konser,müzisyen,senfoni
+Konser=sahne,şarkıcı,bilet,müzik,kalabalık
+Ninni=bebek,uyku,anne,söylemek,beşik
+Türkü=halk,saz,yöre,söylemek,anonim
+Opera=soprano,sahne,tenor,aria,klasik
+Bale=dans,parmak ucu,tütü,Kuğu Gölü,sahne
+Halay=düğün,mendil,davul,el ele,oyun
+Horon=Karadeniz,kemençe,hızlı,titremek,oyun
+Zeybek=Ege,efe,diz,ağır,oyun
+Tango=Arjantin,dans,çift,gül,tutku
+Vals=dans,üç,Viyana,çift,dönmek
+Heykel=taş,yontmak,mermer,anıt,sanat
+Ebru=su,boya,kağıt,desen,sanat
+Hat Sanatı=yazı,kamış,mürekkep,Arapça,güzel
+Çini=seramik,desen,Kütahya,İznik,mavi
+Mozaik=taş,parça,desen,Zeugma,renkli
+Karikatür=çizmek,mizah,dergi,abartı,gülmek
+Roman=kitap,yazar,uzun,okumak,hikaye
+Masal=bir varmış,çocuk,dev,anlatmak,uyku
+Şiir=şair,dize,kafiye,mısra,okumak
+Belgesel=doğa,gerçek,anlatmak,hayvan,izlemek
+Dizi=bölüm,televizyon,sezon,oyuncu,izlemek
+Fragman=film,tanıtım,kısa,sinema,izlemek
+Dublör=oyuncu,tehlikeli,sahne,yerine,film
+Kukla=ip,oynatmak,tahta,el,gösteri
+Karagöz=Hacivat,gölge,perde,oyun,Ramazan
+Nasreddin Hoca=fıkra,eşek,Akşehir,göl,maya
+Keloğlan=masal,saçsız,anne,kahraman,akıllı
+#Tarih ve Kültür
+Padişah=Osmanlı,taht,saray,sultan,hükümdar
+Fatih Sultan Mehmet=İstanbul,fetih,1453,gemi,padişah
+Mimar Sinan=cami,Süleymaniye,Selimiye,usta,yapı
+Atatürk=Cumhuriyet,Mustafa Kemal,Anıtkabir,lider,Selanik
+Cumhuriyet=1923,29 Ekim,yönetim,halk,bayram
+Kurtuluş Savaşı=bağımsızlık,Atatürk,cephe,işgal,zafer
+Bayrak=ay,yıldız,kırmızı,direk,dalgalanmak
+İstiklal Marşı=Mehmet Akif,okumak,milli,korkma,tören
+Kervansaray=yolcu,han,kervan,konaklamak,İpek Yolu
+İpek Yolu=ticaret,kervan,Çin,tarih,güzergah
+Mumya=Mısır,sargı,firavun,piramit,ölü
+Gladyatör=Roma,dövüşmek,arena,kılıç,köle
+Şövalye=zırh,at,kılıç,mızrak,Orta Çağ
+Korsan=gemi,hazine,papağan,tek göz,yasa dışı
+Samuray=Japon,kılıç,savaşçı,zırh,katana
+Viking=İskandinav,boynuz,gemi,savaşçı,kuzey
+Kızılderili=Amerika,tüy,ok,çadır,yerli
+Kovboy=şapka,at,silah,Vahşi Batı,çizme
+Truva Atı=tahta,savaş,Çanakkale,hile,virüs
+Hazine=altın,sandık,gömmek,define,korsan
+Define Haritası=hazine,çarpı,gömü,korsan,iz
+Düğün=gelin,damat,nikah,davul,takı
+Kına Gecesi=gelin,el,ağlamak,düğün,yakmak
+Sünnet=erkek çocuk,düğün,kirve,asa,kesmek
+Bayram=tatil,şeker,el öpmek,kurban,kutlamak
+Harçlık=bayram,para,çocuk,cep,dede
+Nevruz=bahar,ateş,atlamak,mart,bayram
+Hıdırellez=bahar,dilek,mayıs,ateş,gül ağacı
+Nazar Boncuğu=mavi,göz,kem,takmak,korumak
+Kolonya=limon,bayram,ikram,el,koku
+Peştemal=hamam,havlu,bel,sarmak,Denizli
+Fes=kırmızı,püskül,şapka,Osmanlı,baş
+Çarık=ayakkabı,köylü,deri,eski,giymek
+Kağnı=öküz,araba,tekerlek,köy,yavaş
+Lamba Cini=Alaaddin,dilek,üç,sihir,ovmak
+Ejderha=ateş,püskürtmek,kanat,efsane,pul
+Deniz Kızı=kuyruk,balık,efsane,kadın,su
+Vampir=kan,diş,sarımsak,gece,Drakula
+Cadı=süpürge,büyü,kazan,sivri şapka,masal
+Dev=büyük,masal,iri,uzun,cüce
+#Ulaşım ve Araçlar
+Otomobil=araba,direksiyon,tekerlek,motor,sürmek
+Kamyon=yük,şoför,taşımak,büyük,kasa
+Traktör=tarla,çiftçi,römork,sürmek,büyük tekerlek
+Ambulans=siren,hasta,acil,hastane,112
+İtfaiye Aracı=yangın,kırmızı,merdiven,siren,su
+Taksi=sarı,taksimetre,durak,ücret,şoför
+Dolmuş=durak,minibüs,para uzatmak,yolcu,inecek var
+Otobüs=durak,şoför,yolcu,muavin,bilet
+Tramvay=ray,şehir,durak,İstiklal,elektrik
+Hızlı Tren=YHT,ray,Konya,bilet,sürat
+Vapur=deniz,Boğaz,iskele,martı,simit
+Denizaltı=su altı,periskop,gemi,dalmak,torpido
+Yelkenli=rüzgar,tekne,deniz,direk,yelken
+Sandal=kürek,küçük,tekne,deniz,ayakkabı
+Feribot=araba,deniz,gemi,karşıya,taşımak
+Helikopter=pervane,uçmak,pist,inmek,hava
+Uçak=kanat,pilot,havalimanı,uçmak,yolcu
+Roket=uzay,fırlatmak,astronot,ateş,NASA
+Sıcak Hava Balonu=Kapadokya,uçmak,sepet,ateş,gökyüzü
+Teleferik=halat,dağ,kabin,yükseklik,manzara
+Motosiklet=kask,iki teker,gaz,motor,kurye
+Scooter=elektrikli,iki teker,kiralamak,ayakta,sürmek
+Fayton=at,araba,Büyükada,gezmek,arabacı
+Kızak=kar,kaymak,Noel Baba,köpek,çocuk
+Karavan=tatil,kamp,tekerlekli ev,çekmek,gezmek
+Forklift=kaldırmak,depo,yük,palet,çatal
+Vinç=kaldırmak,inşaat,yüksek,yük,kanca
+İş Makinesi=kepçe,inşaat,kazmak,greyder,operatör
+Silindir=asfalt,ezmek,yol,ağır,geometri
+Tank=asker,savaş,palet,top,zırhlı
+Direksiyon=araba,çevirmek,sürmek,şoför,simit
+Emniyet Kemeri=takmak,araba,güvenlik,bağlamak,ceza
+Ehliyet=sürücü,araba,sınav,kurs,belge
+Trafik Lambası=kırmızı,yeşil,sarı,kavşak,durmak
+Yaya Geçidi=çizgi,karşıya,yol,beyaz,durmak
+Kavşak=yol,dönmek,dört,trafik,göbek
+Otoyol=gişe,hız,araba,ücret,HGS
+Lastik=tekerlek,patlamak,hava,değiştirmek,kışlık
+Bagaj=valiz,araba,arka,koymak,uçak
+Valiz=bavul,seyahat,eşya,tatil,tekerlek
+Pasaport=yurt dışı,vize,kimlik,gümrük,seyahat
+#Vücut ve Sağlık
+Kalp=atmak,kan,sevgi,göğüs,damar
+Beyin=kafa,düşünmek,zeka,akıl,sinir
+Akciğer=nefes,sigara,solunum,göğüs,oksijen
+Mide=yemek,sindirim,bulantı,karın,ağrı
+Karaciğer=organ,safra,Arnavut,yağlanma,süzmek
+Böbrek=taş,idrar,organ,çift,süzmek
+Parmak İzi=eşsiz,suç,el,kimlik,basmak
+Kirpik=göz,uzun,rimel,kıl,kapak
+Kaş=göz,almak,çatmak,alın,kıl
+Dirsek=kol,bükmek,çürütmek,eklem,vurmak
+Diz=bacak,bükmek,eklem,kapak,çökmek
+Topuk=ayak,ayakkabı,arka,yüksek,taban
+Göbek=karın,bağ,dans,şişman,bebek
+Bıyık=erkek,dudak üstü,burmak,kıl,sakal
+Gamze=yanak,gülmek,çukur,güzel,çene
+Çil=yüz,güneş,nokta,kızıl,leke
+Hapşırmak=nezle,çok yaşa,burun,mendil,alerji
+Hıçkırık=nefes,tutmak,su içmek,korkutmak,diyafram
+Esnemek=uyku,ağız,yorgun,bulaşıcı,sıkılmak
+Horlamak=uyku,ses,gürültü,burun,gece
+Rüya=uyku,görmek,kabus,gece,yorum
+Grip=nezle,ateş,hasta,aşı,virüs
+Alerji=kaşıntı,polen,hapşırmak,bahar,reaksiyon
+Ateş=derece,termometre,hasta,yangın,yakmak
+Alçı=kırık,kol,bacak,sarmak,beyaz
+Aşı=iğne,bağışıklık,hastalık,korumak,vurulmak
+Serum=damar,hastane,şişe,iğne,takmak
+Röntgen=film,kemik,çekmek,ışın,görüntü
+Stetoskop=doktor,dinlemek,kalp,boyun,muayene
+Ameliyat=cerrah,narkoz,kesmek,dikiş,operasyon
+Vitamin=hap,sağlık,meyve,eksiklik,takviye
+Yara Bandı=yapıştırmak,kesik,kanamak,parmak,sarmak
+Koltuk Değneği=kırık,yürümek,destek,bacak,ayak
+Tansiyon=ölçmek,yüksek,düşük,kan,tuz
+#Giyim
+Gömlek=düğme,yaka,kol,ütü,kravat
+Kravat=boyun,bağlamak,takım elbise,gömlek,düğüm
+Papyon=boyun,kelebek,smokin,kravat,damat
+Ceket=takım,giymek,cep,düğme,mont
+Kazak=yün,kış,örmek,sıcak,balıkçı yaka
+Hırka=yün,düğme,örgü,sırt,sıcak
+Mont=kış,soğuk,fermuar,kaban,giymek
+Yağmurluk=ıslanmak,su geçirmez,kapüşon,şemsiye,giymek
+Pijama=uyku,gece,yatak,giymek,rahat
+Bornoz=banyo,havlu,kuşak,kurulanmak,giymek
+Gelinlik=beyaz,düğün,gelin,duvak,elbise
+Smokin=papyon,siyah,davet,takım,şık
+Eldiven=el,soğuk,parmak,giymek,kış
+Atkı=boyun,kış,örmek,sarmak,taraftar
+Bere=baş,yün,kış,şapka,kulak
+Kask=baş,koruma,motor,inşaat,sert
+Kemer=bel,pantolon,toka,deri,takmak
+Pantolon=bacak,paça,kot,giymek,kemer
+Şort=kısa,yaz,bacak,pantolon,deniz
+Etek=kadın,bel,mini,giymek,dağ
+Çorap=ayak,giymek,tek,delik,kaçmak
+Terlik=ev,ayak,banyo,anne,giymek
+Çizme=ayakkabı,uzun,yağmur,diz,bot
+Spor Ayakkabı=koşmak,bağcık,taban,rahat,sneaker
+Topuklu Ayakkabı=kadın,yüksek,ince,yürümek,şık
+Yüzük=parmak,takmak,nişan,alyans,altın
+Küpe=kulak,takı,delik,asmak,altın
+Kolye=boyun,takı,zincir,inci,gerdanlık
+Bilezik=kol,altın,takı,düğün,bilek
+Taç=kral,kraliçe,baş,güzellik,altın
+Fermuar=çekmek,kapatmak,diş,mont,bozulmak
+Düğme=ilik,dikmek,gömlek,basmak,kopmak
+Parfüm=koku,sıkmak,şişe,güzel,esans
+Ruj=dudak,makyaj,kırmızı,sürmek,kadın
+Oje=tırnak,sürmek,renk,aseton,manikür
+#Okul ve Bilim
+Kara Tahta=tebeşir,sınıf,yazmak,silgi,öğretmen
+Tebeşir=tahta,beyaz,yazmak,toz,sınıf
+Karne=not,dönem,tatil,zayıf,takdir
+Diploma=mezun,okul,belge,üniversite,bitirmek
+Ödev=ders,yapmak,ev,öğretmen,defter
+Sınav=soru,cevap,not,çalışmak,test
+Kopya=sınav,çekmek,gizli,yakalanmak,bakmak
+Teneffüs=zil,ara,okul,bahçe,ders
+Kantin=okul,tost,satmak,yemek,teneffüs
+Sırt Çantası=okul,omuz,kitap,taşımak,fermuar
+Sözlük=kelime,anlam,harf,çeviri,kitap
+Ansiklopedi=bilgi,cilt,kitap,madde,araştırmak
+Harita=ülke,yol,atlas,yön,coğrafya
+Küre=dünya,yuvarlak,harita,döndürmek,coğrafya
+Atom=çekirdek,elektron,küçük,bomba,madde
+Yerçekimi=Newton,elma,düşmek,ağırlık,kuvvet
+Oksijen=nefes,hava,gaz,solunum,ağaç
+Buharlaşma=su,ısı,gaz,kaynamak,bulut
+Fotosentez=yaprak,güneş,bitki,oksijen,klorofil
+Dinozor=eski,nesli tükenmek,fosil,dev,meteor
+Fosil=kalıntı,eski,taş,dinozor,milyon yıl
+Elmas=değerli,taş,sert,pırlanta,karbon
+Altın=sarı,değerli,gram,kuyumcu,maden
+Cıva=sıvı,metal,termometre,zehirli,gümüş
+Matematik=sayı,problem,ders,toplama,geometri
+Üçgen=üç,köşe,kenar,geometri,şekil
+Alfabe=harf,A,sıra,yirmi dokuz,okumak
+Noktalama=virgül,nokta,cümle,işaret,ünlem
+#Duygular ve Kavramlar
+Aşk=sevgi,kalp,sevgili,romantik,tutku
+Özlem=hasret,uzak,beklemek,gurbet,kavuşmak
+Kıskançlık=sevgili,çekememek,haset,şüphe,duygu
+Korku=ürkmek,cesaret,film,karanlık,titremek
+Heyecan=kalp,beklemek,titremek,coşku,sınav
+Şaşkınlık=hayret,beklenmedik,donakalmak,ağız,sürpriz
+Utanç=kızarmak,yüz,mahcup,sıkılmak,ayıp
+Gurur=onur,kibir,övünmek,başarı,göğüs
+Sabır=beklemek,dayanmak,taş,selamet,tahammül
+Cesaret=korku,yürek,kahraman,atılmak,yiğit
+Merak=öğrenmek,soru,kedi,ilgi,araştırmak
+Özgürlük=serbest,kuş,bağımsız,hapis,hür
+Adalet=hukuk,terazi,hak,mahkeme,eşitlik
+Dostluk=arkadaş,güven,samimi,vefa,yakın
+Barış=savaş,güvercin,huzur,anlaşma,zeytin dalı
+Şans=talih,kısmet,piyango,yonca,uğur
+Sır=gizli,saklamak,söylemek,kimse,fısıldamak
+Yalan=doğru,söylemek,Pinokyo,kandırmak,uydurmak
+Hayal=düş,kurmak,gerçek,gelecek,düşünmek
+Hatıra=anı,geçmiş,fotoğraf,unutmamak,defter
+Sürpriz=beklenmedik,hediye,şaşırmak,parti,gizli
+Dedikodu=arkadan,konuşmak,komşu,laf,söylenti
+İnat=keçi,ısrar,vazgeçmemek,dediği dedik,huy
+Tembellik=üşenmek,çalışmamak,yatmak,miskin,iş
+Cimrilik=para,harcamamak,pinti,eli sıkı,hasis
+Misafirperverlik=konuk,ağırlamak,ikram,ev,Türk
+#Günlük Hayat
+Piknik=kır,mangal,sepet,örtü,doğa
+Tatil=dinlenmek,deniz,yaz,izin,otel
+Taşınma=ev,nakliye,koli,kamyon,eşya
+Temizlik=süpürmek,silmek,deterjan,bez,toz
+Alarm=saat,uyanmak,çalmak,sabah,ertelemek
+Trafik=araba,sıkışık,yol,korna,köprü
+Kuyruk=sıra,beklemek,hayvan,arka,uzun
+İndirim=ucuz,fiyat,yüzde,kampanya,alışveriş
+Fatura=ödemek,elektrik,su,kağıt,tutar
+Kira=ev sahibi,kiracı,aylık,ödemek,depozito
+Maaş=para,aylık,iş,yatmak,zam
+Emeklilik=yaş,maaş,çalışmak,SGK,dinlenmek
+Selfie=fotoğraf,telefon,kendi,çekmek,öz çekim
+Hediye=paket,doğum günü,vermek,armağan,sürpriz
+Davetiye=düğün,çağırmak,kart,zarf,davet
+Randevu=buluşma,saat,almak,doktor,gün
+Kargo=paket,kurye,göndermek,teslim,takip
+Sipariş=vermek,istemek,garson,online,getirmek
+Komşu=apartman,yan,kapı,mahalle,ev
+Apartman=kat,daire,bina,yönetici,aidat
+Kapıcı=apartman,görevli,merdiven,çöp,servis
+Zil=kapı,çalmak,basmak,ses,okul
+Balkon=ev,dışarı,çiçek,hava,korkuluk
+Şömine=ateş,odun,baca,salon,ısınmak
+Çatı=ev,üst,kiremit,akmak,dam
+#Yemek
+Hünkar Beğendi=patlıcan,et,püre,Osmanlı,padişah
+İmam Bayıldı=patlıcan,zeytinyağlı,soğan,karnıyarık,hoca
+İçli Köfte=bulgur,kıyma,kızartmak,haşlama,ceviz
+Ali Nazik=patlıcan,yoğurt,kebap,Antep,et
+Tirit=ekmek,et suyu,Konya,bayat,ıslatmak
+Keşkek=buğday,düğün,dövmek,kazan,et
+Katmer=hamur,Antep,kaymak,fıstık,kat
+Tulumba=tatlı,şerbet,hamur,kızartmak,sıkmak
+Revani=irmik,tatlı,şerbet,sarı,kek
+Kadayıf=tel,tatlı,şerbet,künefe,ceviz
+Güllaç=Ramazan,süt,yaprak,nar,tatlı
+Profiterol=çikolata,krema,top,tatlı,sos
+Tiramisu=İtalyan,kahve,mascarpone,tatlı,kedi dili
+Cheesecake=peynir,pasta,tatlı,Amerikan,bisküvi
+Brownie=çikolata,kek,ceviz,kare,ıslak
+Sandviç=ekmek,arası,peynir,salam,hızlı
+Dürüm=lavaş,sarmak,döner,et,kağıt
+Pide=hamur,kıymalı,Ramazan,fırın,uzun
+Yayla Çorbası=yoğurt,nane,pirinç,sıcak,hasta
+İşkembe Çorbası=sakatat,sirke,sarımsak,sabaha karşı,sarhoş
+Balık Ekmek=Eminönü,tekne,soğan,deniz,uskumru
+Hamsi=Karadeniz,küçük,balık,tava,Trabzon
+Somon=balık,pembe,Norveç,füme,akıntı
+Havyar=balık yumurtası,pahalı,siyah,Rus,lüks
+Zeytin=siyah,yeşil,kahvaltı,çekirdek,ağaç
+#Hayvanlar
+İnek=süt,möö,ot,büyükbaş,ahır
+At=nal,koşmak,yele,binmek,kişnemek
+Tavuk=yumurta,gıdaklamak,kümes,horoz,but
+Horoz=ötmek,sabah,ibik,tavuk,Denizli
+Ördek=vak,göl,yüzmek,gaga,çirkin
+Hindi=yılbaşı,büyük,kabarmak,kümes,gulu
+Tavşan=havuç,kulak,zıplamak,kaplumbağa,hızlı
+Fare=peynir,kedi,küçük,kapan,kemirmek
+Hamster=kafes,tekerlek,yanak,küçük,evcil
+Gergedan=boynuz,iri,Afrika,burun,kalın deri
+Su Aygırı=ağız,büyük,nehir,hipopotam,Afrika
+Koala=Avustralya,okaliptüs,uyumak,ağaç,kese
+Lama=tükürmek,Peru,yün,boyun,And
+Çita=hızlı,benek,koşmak,Afrika,kedi
+Sırtlan=gülmek,leş,Afrika,sürü,yırtıcı
+Goril=maymun,iri,göğüs,King Kong,güçlü
+Fok=deniz,buz,bıyık,yüzgeç,Akdeniz
+Denizatı=deniz,küçük,kuyruk,erkek,hamile
+Deniz Yıldızı=beş,kol,kum,kıyı,okyanus
+Çekirge=zıplamak,yeşil,sürü,tarla,bacak
+Ağustos Böceği=yaz,ötmek,karınca,saz,ağaç
+Tırtıl=kelebek,sürünmek,yaprak,koza,tüylü
+İpek Böceği=koza,dut,yaprak,kumaş,Bursa
+Solucan=toprak,uzun,yağmur,yem,sürünmek
+#Bitkiler
+Gül=diken,kırmızı,çiçek,bülbül,Isparta
+Lale=Hollanda,soğan,çiçek,devir,bahar
+Papatya=beyaz,sarı,fal,yaprak,seviyor
+Orkide=saksı,narin,çiçek,pahalı,salep
+Ayçiçeği=güneş,sarı,çekirdek,dönmek,yağ
+Lavanta=mor,koku,Isparta,uyku,kese
+Kaktüs=diken,çöl,susuz,saksı,batmak
+Bambu=panda,Çin,kamış,uzun,yeşil
+Çınar=ağaç,asırlık,gölge,yaprak,büyük
+Çam=iğne yaprak,kozalak,yılbaşı,orman,reçine
+Söğüt=salkım,ağaç,dere,eğik,gölge
+Palmiye=tropik,hurma,sahil,yaprak,uzun
+Zeytin Ağacı=Ege,barış,yağ,dal,asırlık
+Mantar=zehirli,şapka,orman,yağmur,pizza
+Yosun=deniz,yeşil,kaygan,taş,nemli
+Sarmaşık=tırmanmak,duvar,yeşil,dolanmak,bitki
+Buğday=un,tarla,başak,ekmek,hasat
+Pamuk=tarla,beyaz,yumuşak,kumaş,Adana
+Yonca=dört yaprak,şans,yeşil,hayvan yemi,üç
+Kozalak=çam,ağaç,fıstık,orman,kahverengi
+#Sebze ve Meyve
+Domates=kırmızı,salça,salata,sebze,menemen
+Salatalık=yeşil,hıyar,turşu,salata,cacık
+Patates=kızartma,püre,toprak,cips,Niğde
+Soğan=ağlamak,cücük,doğramak,sarımsak,kabuk
+Havuç=turuncu,tavşan,göz,sebze,Beypazarı
+Lahana=sarma,yaprak,turşu,mor,kat
+Ispanak=Temel Reis,yeşil,demir,yaprak,güç
+Kabak=mücver,tatlı,Cadılar Bayramı,dolma,çekirdek
+Pırasa=uzun,yeşil,beyaz,zeytinyağlı,kış
+Enginar=Urla,kalp,karaciğer,yaprak,zeytinyağlı
+Brokoli=yeşil,ağaç,sebze,haşlamak,sağlıklı
+Turp=acı,kırmızı,salata,şalgam,kök
+Marul=yeşil,salata,yaprak,kıvırcık,göbek
+Limon=ekşi,sarı,sıkmak,C vitamini,salata
+Portakal=turuncu,suyu,Finike,kabuk,narenciye
+Mandalina=turuncu,kış,soymak,dilim,küçük
+Elma=kırmızı,Amasya,Newton,ağaç,kurt
+Armut=Ankara,sap,ayı,sarı,meyve
+Şeftali=tüylü,Bursa,yaz,çekirdek,sulu
+Kiraz=kırmızı,küpe,sap,yaz,vişne
+Üzüm=salkım,bağ,asma,şıra,pekmez
+Erik=ekşi,yeşil,can,bahar,tuz
+Dut=beyaz,kara,silkelemek,ağaç,pekmez
+Avokado=yeşil,çekirdek,Meksika,ezme,pahalı
+Kivi=yeşil,tüylü,ekşi,Yalova,Yeni Zelanda
+Hindistan Cevizi=tropik,süt,kabuk,beyaz,palmiye
+#Eşyalar
+Huni=dökmek,şişe,sıvı,deli,dar
+Süzgeç=süzmek,delik,çay,makarna,kevgir
+Spatula=çevirmek,tava,mutfak,krep,düz
+Kepçe=çorba,servis,kazan,sap,kulak
+Tirbuşon=şarap,mantar,açmak,çevirmek,şişe
+Konserve Açacağı=teneke,kutu,açmak,kapak,mutfak
+Tepsi=taşımak,servis,garson,baklava,fırın
+Sürahi=su,bardak,doldurmak,cam,sofra
+Fincan=kahve,tabak,kulp,fal,porselen
+Peçete=ağız,silmek,sofra,kağıt,katlamak
+Kürdan=diş,tahta,ince,karıştırmak,çubuk
+Pipet=içmek,çekmek,ince,plastik,bardak
+Mandal=çamaşır,asmak,ip,tutturmak,kıstırmak
+Faraş=süpürge,çöp,toz,toplamak,süpürmek
+Paspas=silmek,yer,kapı önü,ayak,kova
+Süpürge=süpürmek,cadı,toz,faraş,sap
+Kova=su,taşımak,burç,sap,doldurmak
+Hortum=su,sulamak,fil,itfaiye,uzun
+Zincir=halka,metal,bağlamak,bisiklet,kolye
+Kanca=asmak,çengel,balık,korsan,eğri
+Vida=tornavida,sıkmak,somun,yiv,dönmek
+Çivi=çekiç,çakmak,duvar,metal,sivri
+Zımpara=kağıt,pürüz,törpülemek,tahta,boya
+Kaynak Makinesi=demir,birleştirmek,kıvılcım,maske,usta
+Bant=yapıştırmak,koli,şeffaf,rulo,sarmak
+Tutkal=yapıştırmak,sıvı,beyaz,kağıt,okul
+Zarf=mektup,pul,adres,yapıştırmak,dil bilgisi
+Takvim=gün,ay,yıl,yaprak,tarih
+Kum Saati=zaman,akmak,cam,ters,tane
+Oyuncak Bebek=kız,çocuk,oynamak,Barbie,saç
+#Meslekler
+Psikolog=terapi,danışan,ruh,seans,dinlemek
+Cerrah=ameliyat,neşter,doktor,kesmek,operasyon
+Noter=onay,imza,mühür,belge,vekalet
+Emlakçı=ev,kiralamak,satmak,komisyon,ilan
+Kaportacı=araba,göçük,sanayi,boya,kaza
+Saatçi=tamir,pil,kadran,zaman,dükkan
+Kunduracı=ayakkabı,tamir,deri,pençe,çivi
+Demirci=demir,örs,çekiç,ocak,dövmek
+Bahçıvan=çiçek,sulamak,budamak,toprak,çim
+Antrenör=takım,sporcu,çalıştırmak,teknik direktör,maç
+Rehber=turist,gezi,anlatmak,müze,tur
+Tercüman=çeviri,dil,yabancı,konuşmak,aktarmak
+Bankacı=para,kredi,şube,hesap,gişe
+Kurye=paket,motor,teslim,sipariş,getirmek
+#Spor ve Eğlence
+Hentbol=el,top,kale,salon,atış
+Golf=sopa,delik,çim,küçük top,zengin
+Karate=Japon,kuşak,tekme,dövüş,siyah
+Yoga=meditasyon,esneme,mat,nefes,Hindistan
+Pilates=top,mat,esneme,egzersiz,duruş
+Trambolin=zıplamak,yay,sıçramak,çocuk,takla
+Salıncak=sallanmak,park,itmek,zincir,çocuk
+Kaydırak=kaymak,park,çocuk,merdiven,aşağı
+Tahterevalli=park,iki kişi,inip çıkmak,denge,çocuk
+Dönme Dolap=lunapark,büyük,yüksek,kabin,dönmek
+Atlıkarınca=lunapark,at,dönmek,çocuk,müzik
+Karaoke=şarkı,söylemek,mikrofon,söz,ekran
+Bulmaca=çengel,kare,soldan sağa,çözmek,gazete
+Piyango=bilet,yılbaşı,ikramiye,çekiliş,şans
+Kamp Ateşi=odun,çadır,gece,ısınmak,marşmelov
+#Çeşitli
+Molotof Kokteyli=şişe,benzin,atmak,ateş,eylem
+Paratoner=yıldırım,çatı,çubuk,korumak,toprak
+Yangın Tüpü=kırmızı,söndürmek,köpük,sıkmak,duvar
+Kardan Adam=havuç,kış,atkı,erimek,top
+Yılbaşı Ağacı=süs,çam,ışık,hediye,aralık
+Havai Fişek=gökyüzü,patlamak,renkli,kutlama,gece
+Maske=yüz,takmak,balo,pandemi,gizlemek
+Heyelan=toprak,kaymak,yağmur,yamaç,afet
+#Teknoloji
+Tablet=ekran,dokunmatik,iPad,bilgisayar,kalem
+Powerbank=şarj,taşınabilir,pil,telefon,kablo
+Projeksiyon=perde,yansıtmak,sunum,duvar,görüntü
+Güvenlik Kamerası=kayıt,izlemek,hırsız,görüntü,MOBESE
+Barkod=çizgi,okutmak,kasa,fiyat,ürün
+ATM=para çekmek,banka,kart,şifre,makine
+Pil=kumanda,enerji,şarj,bitmek,artı eksi
+Sigorta=elektrik,atmak,kasko,poliçe,güvence
+Telsiz=konuşmak,polis,anlaşıldı,tamam,frekans
+#Mekanlar
+Kreş=çocuk,anaokulu,bakıcı,oyun,küçük
+Yurt=öğrenci,oda,ranza,kalmak,vatan
+Huzurevi=yaşlı,bakım,kalmak,emekli,dede
+Kırtasiye=defter,kalem,okul,silgi,dükkan
+Nalbur=çivi,boya,hırdavat,dükkan,vida
+Çiçekçi=buket,gül,satmak,çelenk,demet
+Aktar=baharat,şifalı,ot,dükkan,koku
+#Çeşitli
+Çelenk=çiçek,tören,cenaze,açılış,yuvarlak
+Buket=çiçek,demet,gelin,vermek,gül
+Afiş=duvar,reklam,asmak,poster,ilan
+Bilet=almak,giriş,sinema,otobüs,ücret
+Pul=mektup,yapıştırmak,koleksiyon,tavla,zarf
+Mühür=damga,basmak,onay,resmi,balmumu
+İmza=atmak,isim,belge,kalem,ünlü
+Anket=soru,oy,araştırma,doldurmak,sonuç
+Seçim=oy,sandık,aday,parti,pusula
+Muhtar=mahalle,köy,ikametgah,seçim,aza
+Bekçi=gece,düdük,mahalle,nöbet,güvenlik
+Dedektör=metal,aramak,sinyal,güvenlik,ötmek
+Çuval=büyük,patates,un,torba,bez
+Koli=karton,kutu,bant,taşınma,kargo
+Poşet=naylon,market,taşımak,paralı,torba
+Fıçı=tahta,varil,şarap,turşu,yuvarlak
+Kuyu=su,derin,kova,çıkrık,kazmak
+Çeşme=su,akmak,musluk,sebil,içmek
+Fıskiye=su,havuz,fışkırmak,süs,park
+Bank=oturmak,park,tahta,dinlenmek,uzun
+Çöp Kutusu=atmak,kirli,kova,poşet,kapak
+Geri Dönüşüm=atık,plastik,kağıt,kutu,çevre
+Küresel Isınma=iklim,buzul,sıcaklık,çevre,karbon
+Rüzgar Gülü=dönmek,üflemek,çocuk,pervane,yön
+İp Atlama=zıplamak,halat,çevirmek,çocuk,kondisyon
+Bilmece=sormak,cevap,tahmin,çocuk,bilmek
+Tekerleme=hızlı,söylemek,dil,dolaşmak,berber
+Atasözü=eski,söz,öğüt,anonim,deyim
+Fıkra=gülmek,komik,anlatmak,Temel,espri
+Burç=yıldız,fal,yükselen,koç,astroloji
+Fal=kahve,gelecek,bakmak,tarot,fincan
+Hipnoz=uyutmak,sarkaç,telkin,bilinçaltı,trans
+Pandomim=sessiz,mim,oyuncu,beyaz yüz,hareket
+Akrobat=sirk,takla,ip,denge,gösteri
+Dublaj=seslendirme,film,yabancı,ses,sanatçı
+Altyazı=film,okumak,çeviri,ekran,dublaj
+Reklam=ürün,tanıtım,televizyon,ara,satmak
+Yarışma=ödül,kazanmak,jüri,birinci,katılmak
+Alkış=el,çırpmak,tebrik,sahne,ses
+Islık=dudak,üflemek,ses,çalmak,hakem
+Kahkaha=gülmek,yüksek,ses,komik,atmak
+Gözyaşı=ağlamak,damla,üzüntü,tuzlu,mendil
+Mendil=burun,silmek,kağıt,cep,ağlamak
+Yelpaze=serinlemek,sallamak,el,sıcak,katlanır
+Baston=yaşlı,yürümek,dayanmak,değnek,sap
+Tespih=boncuk,çekmek,otuz üç,sallamak,namaz
+Kuşburnu=çay,kırmızı,diken,C vitamini,marmelat
+Ihlamur=çay,kaynatmak,grip,ağaç,koku
+Adaçayı=bitki,boğaz,demlemek,sıcak,Ege
+`;
+const $=id=>document.getElementById(id);
+const CARDS=[],CATS=[];
+let cat="";
+for(const l of DATA.trim().split("\n")){
+  if(l[0]==="#"){cat=l.slice(1);if(!CATS.includes(cat))CATS.push(cat);continue}
+  const [w,b]=l.split("=");
+  CARDS.push({w,b:b.split(","),c:cat});
+}
+$("total").textContent=CARDS.length;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let used=new Set(load("tabuUsed",[]));
+const selected=new Set(CATS);
+let G,deck=[],card,log=[],left,passes,endAt,timer,lastSec,lock,actAt=0;
+
+function chips(){
+  $("cats").innerHTML="";
+  const all=document.createElement("button");
+  all.textContent="Tümü";all.className=selected.size===CATS.length?"sel":"";
+  all.onclick=()=>{if(selected.size===CATS.length)selected.clear();else CATS.forEach(c=>selected.add(c));chips()};
+  $("cats").append(all);
+  for(const c of CATS){
+    const b=document.createElement("button");
+    b.textContent=c;b.className=selected.has(c)?"sel":"";
+    b.onclick=()=>{selected.has(c)?selected.delete(c):selected.add(c);chips()};
+    $("cats").append(b);
+  }
+  $("start").disabled=!selected.size;
+}
+chips();
+
+function show(id){
+  document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id===id));
+  scrollTo(0,0);
+}
+function scores(el){
+  el.innerHTML="";
+  G.names.forEach((n,i)=>{
+    const d=document.createElement("div"),b=document.createElement("b");
+    d.textContent=n;b.textContent=G.pts[i];d.append(b);
+    if(el.id==="sc1"&&i===G.team)d.className="act";
+    el.append(d);
+  });
+}
+
+let ac;
+function beep(f,t=.12){
+  if($("snd").value!=="1")return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=f;o.connect(g);g.connect(ac.destination);
+    g.gain.setValueAtTime(.2,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t);
+    o.start();o.stop(ac.currentTime+t);
+  }catch(e){}
+}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+async function wake(){try{lock=await navigator.wakeLock.request("screen")}catch(e){}}
+function unwake(){try{lock&&lock.release()}catch(e){}lock=null}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function refill(){
+  const pool=CARDS.filter(c=>selected.has(c.c));
+  let fresh=pool.filter(c=>!used.has(c.w));
+  if(!fresh.length){pool.forEach(c=>used.delete(c.w));fresh=pool.filter(c=>c!==card)}
+  deck=shuffle(fresh);
+}
+function nextCard(){
+  if(!deck.length)refill();
+  card=deck.pop();
+  used.add(card.w);save("tabuUsed",[...used]);
+  $("word").textContent=card.w.toLocaleUpperCase("tr");
+  $("ban").innerHTML="";
+  for(const b of card.b){const li=document.createElement("li");li.textContent=b.toLocaleUpperCase("tr");$("ban").append(li)}
+}
+
+function newGame(){
+  G={names:[$("n0").value.trim()||"Takım A",$("n1").value.trim()||"Takım B"],pts:[0,0],team:0,turn:0,
+     rounds:+$("rounds").value,dur:+$("dur").value,pas:+$("pas").value,pen:+$("pen").value};
+  deck=[];ready();
+}
+function ready(){
+  scores($("sc1"));
+  $("who").textContent="Sıra: "+G.names[G.team];
+  const extra=G.turn>=G.rounds*2;
+  $("turnInfo").textContent=extra?"Beraberlik! Uzatma turu":"Tur "+(Math.floor(G.turn/2)+1)+" / "+G.rounds;
+  show("ready");
+}
+const delta=r=>r==="ok"?1:r==="tabu"?-G.pen:0;
+const turnScore=()=>log.reduce((s,x)=>s+delta(x.r),0);
+function hud(){
+  $("live").textContent="Puan: "+turnScore();
+  $("bPas").textContent=G.pas===999?"PAS":"PAS ("+passes+")";
+  $("bPas").disabled=passes<=0;
+}
+function begin(){
+  log=[];left=G.dur*1000;passes=G.pas;nextCard();hud();run();
+}
+function run(){
+  show("play");wake();endAt=performance.now()+left;lastSec=0;
+  clearInterval(timer);timer=setInterval(tick,100);tick();
+}
+function tick(){
+  left=Math.max(0,endAt-performance.now());
+  const s=Math.ceil(left/1000);
+  $("time").textContent=s;
+  $("time").classList.toggle("low",s<=10);
+  $("prog").style.width=left/(G.dur*10)+"%";
+  if(s<=5&&s>0&&s!==lastSec){lastSec=s;beep(880)}
+  if(!left)finishTurn();
+}
+function stop(){clearInterval(timer);unwake()}
+function act(r){
+  const now=performance.now();
+  if(now-actAt<350||!$("play").classList.contains("on"))return;
+  if(r==="pas"){if(passes<=0)return;if(G.pas!==999)passes--}
+  actAt=now;
+  log.push({w:card.w,r});
+  beep(r==="ok"?660:r==="tabu"?180:400,r==="tabu"?.35:.12);
+  buzz(r==="tabu"?200:30);
+  nextCard();hud();
+}
+function finishTurn(){
+  stop();beep(220,.8);buzz([200,100,200]);
+  log.push({w:card.w,r:"none"});
+  summary();show("summary");
+}
+const LABEL={ok:["Doğru","go"],tabu:["Tabu","bad"],pas:["Pas","mid"],none:["Sayılmadı",""]};
+function summary(){
+  const t=turnScore();
+  $("sumTitle").textContent=G.names[G.team]+": "+(t>0?"+":"")+t+" puan";
+  $("log").innerHTML="";
+  const order=["ok","tabu","pas","none"];
+  log.forEach(x=>{
+    const d=document.createElement("div"),s=document.createElement("span"),b=document.createElement("button");
+    d.className="row";s.textContent=x.w;
+    b.textContent=LABEL[x.r][0];b.className=LABEL[x.r][1];
+    b.onclick=()=>{x.r=order[(order.indexOf(x.r)+1)%4];const y=scrollY;summary();scrollTo(0,y)};
+    d.append(s,b);$("log").append(d);
+  });
+}
+function next(){
+  G.pts[G.team]+=turnScore();
+  G.turn++;G.team=1-G.team;
+  if(G.turn>=G.rounds*2&&G.turn%2===0&&G.pts[0]!==G.pts[1])return finish();
+  ready();
+}
+function finish(){
+  const [a,b]=G.pts;
+  $("winner").textContent=a===b?"Berabere!":"🏆 "+G.names[a>b?0:1]+" kazandı!";
+  scores($("sc2"));show("end");
+}
+function pause(){
+  if(!$("play").classList.contains("on"))return;
+  left=Math.max(0,endAt-performance.now());stop();show("paused");
+}
+
+$("start").onclick=newGame;
+$("begin").onclick=()=>{actAt=performance.now();begin()};
+$("bOk").onclick=()=>act("ok");
+$("bTabu").onclick=()=>act("tabu");
+$("bPas").onclick=()=>act("pas");
+$("pause").onclick=pause;
+$("resume").onclick=run;
+$("abort").onclick=finish;
+$("next").onclick=next;
+$("again").onclick=newGame;
+$("home").onclick=$("quit").onclick=()=>show("menu");
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+document.addEventListener("keydown",e=>{
+  const k={ArrowRight:"ok",ArrowDown:"pas",ArrowLeft:"tabu"}[e.key];
+  if(k&&$("play").classList.contains("on")){e.preventDefault();act(k)}
+});
+</script>
+</body>
+</html>
