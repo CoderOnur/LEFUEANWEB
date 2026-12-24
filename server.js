@@ -59,6 +59,10 @@ app.get(["/game/buysell", "/game/buysell/"], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, "buysell.html"));
 });
 
+app.get(["/game/okey", "/game/okey/"], (req, res) => {
+  res.sendFile(path.join(PAGES_DIR, "okey.html"));
+});
+
 // ---------- Statik dosyalar ( / => public/index.html ) ----------
 app.use(
   express.static(PUBLIC_DIR, {
