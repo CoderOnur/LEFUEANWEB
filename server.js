@@ -67,6 +67,9 @@ app.get(["/game/tabu", "/game/tabu/"], (req, res) => {
   res.sendFile(path.join(PAGES_DIR, "tabu.html"));
 });
 
+app.get(["/game/rocket", "/game/rocket/"], (req, res) => {
+  res.sendFile(path.join(PAGES_DIR, "rocket.html"));
+});
 
 // ---------- Statik dosyalar ( / => public/index.html ) ----------
 app.use(
